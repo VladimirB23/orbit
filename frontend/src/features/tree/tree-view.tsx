@@ -44,12 +44,12 @@ export function TreeView(props: Props) {
         aria-label="Проекты, этапы и задачи"
         aria-rowcount={rowCount(rows)}
         onKeyDown={onKeyDown}
-        className="outline-none"
+        className="px-2 pb-24 outline-none"
         style={{ '--fields': layout.template, minWidth: layout.minWidth } as React.CSSProperties}
       >
         <div
           role="row"
-          className="tree-grid sticky top-0 z-25 h-8 border-border border-b bg-background px-3 text-muted-foreground text-xs"
+          className="tree-grid sticky top-0 z-25 h-8 border-line border-b bg-background px-3 text-muted-foreground text-xs"
         >
           <Header
             label="Название"

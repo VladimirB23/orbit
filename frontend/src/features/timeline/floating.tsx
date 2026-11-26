@@ -4,9 +4,9 @@ import { createPortal } from 'react-dom';
 import { OrbitGlyph } from '@/components/orbit-glyph';
 import { type Day, dayDiff, formatDay, plural } from '@/lib/dates';
 import { STATUS_LABEL } from '@/lib/status';
-import { hint, spanOf, withDates } from '@/lib/timeline';
+import { barFacts, hint, spanOf, withDates } from '@/lib/timeline';
 import type { TreeItem } from '@/lib/tree';
-import { facts } from './bar';
+import { cn } from '@/lib/utils';
 import type { Move } from './use-schedule';
 
 export interface Hover {
@@ -17,7 +17,7 @@ export interface Hover {
 
 const DELAY_MS = 350;
 const card =
-  'pointer-events-none fixed z-50 max-w-80 rounded-lg border border-border bg-popover px-3 py-2 text-popover-foreground text-sm shadow-lg';
+  'glass pointer-events-none fixed z-50 max-w-80 rounded-2xl px-4 py-3 text-popover-foreground text-sm';
 
 function near(x: number, y: number): React.CSSProperties {
   const right = x > window.innerWidth - 340;
@@ -36,9 +36,11 @@ interface Props {
   /** The panel tells about this row already. */
   selected: string | null;
   today: Day;
+  /** Name of the project a row belongs to, by its slug. */
+  owner: (slug: string) => string | undefined;
 }
 
-export function Floating({ tell, move, selected, today }: Props) {
+export function Floating({ tell, move, selected, today, owner }: Props) {
   const [hover, setHover] = useState<Hover | null>(null);
   useEffect(() => {
     tell.current = setHover;
@@ -54,7 +56,12 @@ export function Floating({ tell, move, selected, today }: Props) {
     move?.at ? (
       <NewDates move={move} today={today} />
     ) : hover && !move && hover.item.key !== selected ? (
-      <Facts key={hover.item.key} hover={hover} today={today} />
+      <Facts
+        key={hover.item.key}
+        hover={hover}
+        today={today}
+        project={hover.item.entity === 'project' ? undefined : owner(hover.item.slug)}
+      />
     ) : null,
     document.body,
   );
@@ -83,7 +90,8 @@ function NewDates({ move, today }: { move: Move; today: Day }) {
   );
 }
 
-function Facts({ hover, today }: { hover: Hover; today: Day }) {
+function Facts(props: { hover: Hover; today: Day; project: string | undefined }) {
+  const { hover, today, project } = props;
   const { item, x, y } = hover;
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -94,24 +102,38 @@ function Facts({ hover, today }: { hover: Hover; today: Day }) {
   const words = hint(item, spanOf(item, today), today);
   const tells = words && (words.bad || item.actualEnd !== null) ? words : null;
   return (
-    <div className={card} style={near(x, y)}>
-      <p className="font-semibold">{item.title}</p>
-      <p className="mt-1 flex items-center gap-1.5">
+    <div className={cn(card, 'w-80')} style={near(x, y)}>
+      <p className="font-semibold text-[1.05rem] leading-snug">{item.title}</p>
+      {project && <p className="text-muted-foreground text-xs">{project}</p>}
+      <p className="mt-1.5 flex items-center gap-1.5 text-muted-foreground">
         <OrbitGlyph
           status={item.status}
           progress={item.progress ?? undefined}
-          className="size-3.5"
+          className="size-3.5 shrink-0"
         />
-        {STATUS_LABEL[item.status]}
-        {item.progress !== null && `, ${Math.round(item.progress * 100)}%`}
-        {tells && <span className={tells.bad ? 'text-danger' : undefined}>· {tells.text}</span>}
+        <span>
+          <span className="text-foreground">{STATUS_LABEL[item.status]}</span>
+          {item.progress !== null && `, ${Math.round(item.progress * 100)}%`}
+          {tells && <span className={tells.bad ? 'text-danger' : undefined}>, {tells.text}</span>}
+        </span>
       </p>
-      {facts(item, today).map((line) => (
-        <p key={line} className="text-muted-foreground">
-          {line}
-        </p>
-      ))}
-      {item.note && <p className="mt-1.5 text-muted-foreground">{item.note}</p>}
+      <dl className="mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
+        {barFacts(item, today).map(({ label, value, tone }) => (
+          <div key={label} className="contents">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd
+              className={cn(
+                'text-right font-medium',
+                tone === 'bad' && 'text-danger',
+                tone === 'soon' && 'text-sun-ink',
+              )}
+            >
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {item.note && <p className="mt-2 line-clamp-2 text-muted-foreground">{item.note}</p>}
     </div>
   );
 }

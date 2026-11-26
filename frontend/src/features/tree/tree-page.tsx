@@ -3,6 +3,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useMeta, useTree } from '@/api/queries';
+import { Dock } from '@/components/app/dock';
 import { Button } from '@/components/ui/button';
 import { AnalyticsView } from '@/features/analytics/analytics-view';
 import { ItemPanel, useEscape } from '@/features/item/item-panel';
@@ -287,22 +288,13 @@ export function TreePage() {
   };
 
   return (
-    <div className="flex min-h-0 flex-1">
-      <main className="flex min-w-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 gap-3 px-3 pb-3 max-sm:px-1.5 max-sm:pb-1.5">
+      <main className="sheet relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-[1.375rem]">
         {!onAnalytics && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-border border-b px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-3 pb-2">
             <SummaryBar filter={filter} counts={counts} onFilter={setFilter} />
-            <div className="flex min-w-64 flex-1 items-center justify-end gap-2">
+            <div className="flex min-w-56 flex-1 items-center justify-end">
               <SearchField value={filter.q} onChange={setQuery} />
-              <SortMenu {...sorting} />
-              <FilterMenu
-                filter={filter}
-                archived={archived}
-                projects={projects}
-                onFilter={setFilter}
-                onArchived={(value) => setSearch({ archived: value || undefined })}
-                onReset={reset}
-              />
             </div>
           </div>
         )}
@@ -311,6 +303,7 @@ export function TreePage() {
             search={search}
             today={tree.data.today}
             projects={projects}
+            items={items}
             onSearch={setSearch}
             onOpen={(key) => {
               const item = findItem(items, key);
@@ -327,6 +320,21 @@ export function TreePage() {
         ) : (
           <TreeView {...view} sorting={sorting} />
         )}
+        <Dock>
+          {!onAnalytics && (
+            <>
+              <SortMenu {...sorting} />
+              <FilterMenu
+                filter={filter}
+                archived={archived}
+                projects={projects}
+                onFilter={setFilter}
+                onArchived={(value) => setSearch({ archived: value || undefined })}
+                onReset={reset}
+              />
+            </>
+          )}
+        </Dock>
       </main>
       {selectedItem && project && (
         <ItemPanel

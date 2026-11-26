@@ -185,7 +185,7 @@ export function TimelineView(props: Props) {
 
   return (
     <div className="timeline relative min-w-0 flex-1 overflow-hidden">
-      <div ref={scroller} className="h-full overflow-auto">
+      <div ref={scroller} className="h-full overflow-auto pb-20">
         <div
           ref={root}
           role="treegrid"
@@ -289,7 +289,13 @@ export function TimelineView(props: Props) {
         </div>
       </div>
       {rows.length === 0 && <div className="absolute inset-x-0 top-12">{props.empty}</div>}
-      <Floating tell={tellHover} move={schedule.move} selected={ui.selected} today={today} />
+      <Floating
+        tell={tellHover}
+        move={schedule.move}
+        selected={ui.selected}
+        today={today}
+        owner={(slug) => items.find((project) => project.slug === slug)?.title}
+      />
     </div>
   );
 }

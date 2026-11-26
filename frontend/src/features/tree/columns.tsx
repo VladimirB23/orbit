@@ -123,7 +123,7 @@ export function Resizer(props: ResizerProps) {
       'absolute inset-y-0 -right-1.5 z-1 w-3 cursor-col-resize touch-none',
       'after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 hover:after:bg-ring active:after:bg-ring',
       // The edge is seen in the header without hovering too.
-      !silent && 'after:bg-border',
+      !silent && 'after:inset-y-2 after:bg-line',
       className,
     ),
   };

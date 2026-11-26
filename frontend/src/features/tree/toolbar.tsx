@@ -2,8 +2,8 @@
 import { ListFilter, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { Status } from '@/api/types';
+import { dockButton } from '@/components/app/dock';
 import { OrbitGlyph } from '@/components/orbit-glyph';
-import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -71,8 +71,8 @@ export function SummaryBar({ filter, counts, onFilter }: SummaryProps) {
             disabled={count === 0 && !on}
             onClick={() => onFilter({ view: on ? null : view })}
             className={cn(
-              'flex h-8 items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-sm transition-colors',
-              'enabled:hover:border-input disabled:cursor-default disabled:border-transparent disabled:bg-transparent disabled:text-faint',
+              'flex h-8 items-center gap-2 rounded-full border border-transparent px-3 text-sm transition-colors',
+              'enabled:hover:bg-raised disabled:cursor-default disabled:text-faint',
               on && onStyle,
             )}
           >
@@ -110,7 +110,7 @@ export function SearchField({ value, onChange }: { value: string; onChange: (q: 
 
   return (
     <label className="relative flex min-w-32 max-w-sm flex-1 items-center">
-      <Search className="pointer-events-none absolute left-2.5 size-4 text-faint" />
+      <Search className="pointer-events-none absolute left-3 size-4 text-faint" />
       <span className="sr-only">Поиск</span>
       <input
         id="search"
@@ -125,11 +125,11 @@ export function SearchField({ value, onChange }: { value: string; onChange: (q: 
           setText('');
           event.currentTarget.blur();
         }}
-        className="h-8 w-full rounded-lg border border-border bg-card pr-8 pl-8 text-sm outline-none placeholder:text-faint focus:border-ring focus:ring-1 focus:ring-ring [&::-webkit-search-cancel-button]:hidden"
+        className="h-9 w-full rounded-full border border-transparent bg-raised pr-8 pl-8.5 text-sm outline-none placeholder:text-faint focus:border-ring focus:bg-card focus:ring-1 focus:ring-ring [&::-webkit-search-cancel-button]:hidden"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute right-2 rounded border border-border px-1.5 font-sans text-faint text-xs"
+        className="pointer-events-none absolute right-2.5 rounded-md border border-border px-1.5 font-sans text-faint text-xs"
       >
         /
       </span>
@@ -155,30 +155,20 @@ export function FilterMenu(props: FilterProps) {
     });
 
   return (
-    <div className="flex items-center gap-1">
-      {any && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-8 font-normal text-muted-foreground"
-          onClick={onReset}
-        >
-          <X /> Сбросить
-        </Button>
-      )}
+    <div className="flex shrink-0 items-center gap-1">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="h-8 bg-card font-normal">
-            <ListFilter />
-            Фильтр
+          <button type="button" className={cn(dockButton, active > 0 && 'font-medium')}>
+            <ListFilter className="size-4" />
+            <span className="max-sm:sr-only">Фильтр</span>
             {active > 0 && (
               <span className="rounded-full bg-primary px-1.5 text-primary-foreground text-xs leading-4">
                 {active}
               </span>
             )}
-          </Button>
+          </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-56">
+        <DropdownMenuContent align="center" side="top" className="min-w-56">
           <DropdownMenuCheckboxItem
             checked={filter.hideClosed}
             onSelect={keepOpen}
@@ -230,6 +220,11 @@ export function FilterMenu(props: FilterProps) {
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
+      {any && (
+        <button type="button" className={cn(dockButton, 'text-muted-foreground')} onClick={onReset}>
+          <X className="size-4" /> <span className="max-sm:sr-only">Сбросить</span>
+        </button>
+      )}
     </div>
   );
 }

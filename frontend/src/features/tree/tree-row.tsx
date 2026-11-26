@@ -52,11 +52,12 @@ export function TreeRow(props: Props) {
       onFocus={(event) => event.target === event.currentTarget && actions.activate(item.key)}
       onMouseDown={() => actions.activate(item.key)}
       className={cn(
-        'tree-grid group/row relative min-h-9 border-line border-b px-3 outline-none hover:bg-raised/70',
+        'tree-grid group/row relative min-h-9 rounded-[0.7rem] px-3 outline-none hover:bg-raised/70',
         'focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]',
-        isProject && 'min-h-11 border-t border-t-border',
-        isProject && !row.open && 'border-b-transparent',
-        selected && 'bg-selected hover:bg-selected',
+        isProject && 'mt-1 min-h-12',
+        // A thin mark on the left: which row the panel is telling about.
+        selected &&
+          'bg-selected before:absolute before:inset-y-2 before:left-1 before:w-[3px] before:rounded-full before:bg-planned hover:bg-selected',
         flash && 'animate-flash',
         (editing || menu) && 'z-20',
       )}

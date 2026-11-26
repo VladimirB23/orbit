@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { milestone, project, task, tree } from '@/test-data';
 import {
   barBox,
+  barFacts,
   dragDates,
   fits,
   grips,
@@ -426,5 +427,74 @@ describe('withDates', () => {
     expect([after.startDate, after.dueDate]).toEqual(['2026-11-25', '2026-11-27']);
     expect(before.startDate).toBeNull();
     expect(withDates(before, null)).toBe(before);
+  });
+});
+
+describe('barFacts', () => {
+  const values = (facts: ReturnType<typeof barFacts>) =>
+    Object.fromEntries(facts.map((fact) => [fact.label, fact.value]));
+
+  it('tells the plan, the real work so far and how much time is left', () => {
+    const row = item({
+      start_date: '2026-11-20',
+      due_date: '2026-11-27',
+      status: 'in_progress',
+      actual: { start: '2026-11-21', end: null },
+    });
+    const facts = barFacts(row, TODAY);
+    expect(values(facts)).toEqual({
+      План: '20 ноя – 27 ноя',
+      Факт: 'с 21 ноя, 4 дня',
+      Срок: 'через 3 дня',
+    });
+    expect(facts.find((fact) => fact.label === 'Срок')?.tone).toBe('soon');
+  });
+
+  it('warns about a missed deadline and keeps quiet about it once closed', () => {
+    const late = item({ due_date: '2026-11-20', status: 'in_progress' });
+    expect(barFacts(late, TODAY)).toContainEqual({
+      label: 'Срок',
+      value: 'просрочен на 4 дня',
+      tone: 'bad',
+    });
+    const closed = item({
+      due_date: '2026-11-20',
+      status: 'done',
+      actual: { start: '2026-11-10', end: '2026-11-21' },
+    });
+    expect(values(barFacts(closed, TODAY))).toEqual({
+      План: 'до 20 ноя',
+      Факт: '10 ноя – 21 ноя, 12 дней',
+    });
+  });
+
+  it('counts the tasks inside and names what is going on now', () => {
+    const [root] = buildItems(
+      tree(
+        [
+          project(1, {
+            milestones: [
+              milestone(1, {
+                tasks: [
+                  task(1, { status: 'done' }),
+                  task(2, { status: 'blocked' }),
+                  task(3, { children: [task(4, { status: 'done' })] }),
+                ],
+              }),
+            ],
+          }),
+        ],
+        TODAY,
+      ),
+    );
+    const owner = {
+      ...(root as TreeItem),
+      focus: { entity: 'milestone', id: 1, title: 'Core', kind: 'current' },
+    } as TreeItem;
+    expect(values(barFacts(owner, TODAY))).toEqual({
+      Сейчас: 'Core',
+      Задачи: '2 из 4 закрыто, 1 стоит',
+    });
+    expect(values(barFacts(owner.children[0]?.children[0] as TreeItem, TODAY))).toEqual({});
   });
 });

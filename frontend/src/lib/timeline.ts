@@ -1,7 +1,7 @@
 /** The timeline as numbers: what to draw for a row, where, and what dragging changes. No React. */
 import { addDays, type Day, dayDiff, dueHint, formatDay, MONTHS, plural, toDate } from './dates';
 import { isClosed } from './status';
-import type { TreeItem } from './tree';
+import { type TreeItem, walk } from './tree';
 
 // --- what a row looks like in time -------------------------------------------
 
@@ -53,6 +53,57 @@ export function spanOf(item: TreeItem, today: Day): Span | null {
 export interface Hint {
   text: string;
   bad: boolean;
+}
+
+// --- what the hint over a bar tells --------------------------------------------
+
+export interface Fact {
+  label: string;
+  value: string;
+  tone?: 'bad' | 'soon';
+}
+
+const dayCount = (n: number) => `${n} ${plural(n, 'день', 'дня', 'дней')}`;
+
+/** The most important about a row, for the card that follows the pointer over its bar. */
+export function barFacts(item: TreeItem, today: Day): Fact[] {
+  const day = (value: Day) => formatDay(value, today);
+  const facts: Fact[] = [];
+  if (item.focus) {
+    facts.push({
+      label: item.focus.kind === 'current' ? 'Сейчас' : 'Дальше',
+      value: item.focus.title,
+    });
+  }
+  const { startDate: start, dueDate: due, actualStart, actualEnd } = item;
+  if (start && due) facts.push({ label: 'План', value: `${day(start)} – ${day(due)}` });
+  else if (start) facts.push({ label: 'План', value: `с ${day(start)}` });
+  else if (due) facts.push({ label: 'План', value: `до ${day(due)}` });
+  if (actualStart) {
+    const length = dayCount(dayDiff(actualEnd ?? today, actualStart) + 1);
+    const from = actualEnd ? `${day(actualStart)} – ${day(actualEnd)}` : `с ${day(actualStart)}`;
+    facts.push({ label: 'Факт', value: `${from}, ${length}` });
+  }
+  if (due && !isClosed(item.status)) {
+    const diff = dayDiff(due, today);
+    if (diff < 0)
+      facts.push({ label: 'Срок', value: `просрочен на ${dayCount(-diff)}`, tone: 'bad' });
+    else if (diff === 0) facts.push({ label: 'Срок', value: 'сегодня', tone: 'soon' });
+    else {
+      const fact: Fact = { label: 'Срок', value: `через ${dayCount(diff)}` };
+      facts.push(diff <= 7 ? { ...fact, tone: 'soon' } : fact);
+    }
+  }
+  if (item.entity !== 'task') {
+    const tasks = [...walk(item.children)].filter((row) => row.entity === 'task');
+    if (tasks.length > 0) {
+      const closed = tasks.filter((row) => isClosed(row.status)).length;
+      const stuck = tasks.filter((row) => row.status === 'blocked').length;
+      const value = `${closed} из ${tasks.length} закрыто${stuck ? `, ${stuck} стоит` : ''}`;
+      facts.push({ label: 'Задачи', value });
+    }
+  }
+  return facts;
 }
 
 /** A few words next to the bar: the deadline, the delay or the result. */

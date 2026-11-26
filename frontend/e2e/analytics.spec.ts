@@ -251,3 +251,11 @@ test('the overdue tile leads to the rows behind it', async ({ page, orbit: _ }) 
   await page.goBack();
   await expect(card(page, 'Где фокус')).toBeVisible();
 });
+
+test('the orbit map opens a project from its planet', async ({ page, orbit: _ }) => {
+  await openAnalytics(page);
+  const map = page.getByRole('region', { name: 'Орбиты' });
+  await expect(map).toContainText('Основной фокус');
+  await map.getByRole('button', { name: /^SQL Interview Practice/ }).click();
+  await expect(panel(page)).toContainText('SQL Interview Practice');
+});

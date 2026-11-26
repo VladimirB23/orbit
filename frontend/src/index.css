@@ -53,6 +53,20 @@
   --heat-ink-3: #0f1830;
   --heat-ink-4: #ffffff;
 
+  /* The sky behind the sheet: tinted by the colors of work (sun, plan, done), seen through glass. */
+  --canvas: #e4e9f1;
+  --canvas-glow-1: rgb(248 196 102 / 0.5);
+  --canvas-glow-2: rgb(122 170 240 / 0.5);
+  --canvas-glow-3: rgb(120 205 168 / 0.42);
+  --sheet-shadow: 0 1px 2px rgb(22 30 50 / 0.06), 0 14px 40px -16px rgb(22 30 50 / 0.24);
+  /* Glass floats above the content only: navigation, the panel, hints (Apple HIG, Materials). */
+  --glass-top: rgb(255 255 255 / 0.78);
+  --glass-bottom: rgb(255 255 255 / 0.56);
+  --glass-rim: rgb(255 255 255 / 0.95);
+  --glass-edge: rgb(255 255 255 / 0.75);
+  --glass-shadow: 0 18px 50px -18px rgb(22 30 50 / 0.38), 0 2px 8px rgb(22 30 50 / 0.08);
+  --glass-fill: rgb(255 255 255 / 0.6);
+
   --radius: 0.5rem;
   color-scheme: light;
 }
@@ -103,6 +117,18 @@
   --heat-ink-2: #ffffff;
   --heat-ink-3: #0b1322;
   --heat-ink-4: #111a2e;
+
+  --canvas: #0a1020;
+  --canvas-glow-1: rgb(214 150 40 / 0.26);
+  --canvas-glow-2: rgb(70 120 230 / 0.32);
+  --canvas-glow-3: rgb(40 160 120 / 0.24);
+  --sheet-shadow: 0 0 0 1px rgb(255 255 255 / 0.05), 0 20px 60px -20px rgb(0 0 0 / 0.8);
+  --glass-top: rgb(46 60 92 / 0.7);
+  --glass-bottom: rgb(26 36 60 / 0.6);
+  --glass-rim: rgb(255 255 255 / 0.16);
+  --glass-edge: rgb(255 255 255 / 0.32);
+  --glass-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.75), 0 2px 8px rgb(0 0 0 / 0.3);
+  --glass-fill: rgb(255 255 255 / 0.07);
   color-scheme: dark;
 }
 
@@ -150,6 +176,7 @@
   --color-chart-bar: var(--chart-bar);
   --color-chart-late: var(--chart-late);
   --color-track: var(--track);
+  --color-glass: var(--glass-fill);
 
   --radius-sm: calc(var(--radius) - 3px);
   --radius-md: calc(var(--radius) - 1px);
@@ -157,6 +184,30 @@
   --radius-xl: calc(var(--radius) + 4px);
 
   --animate-flash: flash 2.4s ease-out;
+  /* The analytics opens with planets flying out of today to their orbits. */
+  --animate-arrive: arrive 720ms cubic-bezier(0.16, 0.84, 0.3, 1) both;
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translate(calc(var(--fx) * 1cqw), calc(var(--fy) * 1cqw)) scale(0.2);
+    }
+    35% {
+      opacity: 1;
+    }
+  }
+  /* The one motion of the app: the panel surfaces like something coming up through water. */
+  --animate-surface: surface 320ms cubic-bezier(0.2, 0.9, 0.25, 1.06);
+  @keyframes surface {
+    from {
+      opacity: 0;
+      transform: translateY(0.9rem) scale(0.965);
+      filter: blur(6px);
+    }
+    60% {
+      opacity: 1;
+      filter: blur(0);
+    }
+  }
   @keyframes flash {
     0%,
     35% {
@@ -173,7 +224,11 @@
     font-size: 15px;
   }
   body {
-    background: var(--background);
+    background:
+      radial-gradient(48rem 34rem at 8% -6%, var(--canvas-glow-1), transparent 70%),
+      radial-gradient(44rem 36rem at 96% 4%, var(--canvas-glow-2), transparent 70%),
+      radial-gradient(52rem 34rem at 62% 112%, var(--canvas-glow-3), transparent 70%), var(--canvas);
+    background-attachment: fixed;
     color: var(--foreground);
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
@@ -198,6 +253,44 @@
     animation-duration: 0.01ms !important;
     /* biome-ignore lint/complexity/noImportantStyles: see above */
     transition-duration: 0.01ms !important;
+  }
+}
+
+@layer components {
+  /* Glass: what lies below is blurred and saturated, a bright rim on top, a soft shadow below.
+     No refraction: it would cost reading in a dense screen. */
+  .glass {
+    position: relative;
+    background: linear-gradient(180deg, var(--glass-top), var(--glass-bottom));
+    -webkit-backdrop-filter: blur(22px) saturate(1.8);
+    backdrop-filter: blur(22px) saturate(1.8);
+    box-shadow:
+      var(--glass-shadow),
+      inset 0 1px 0 var(--glass-rim);
+  }
+  .glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+      140deg,
+      var(--glass-edge),
+      transparent 35%,
+      transparent 60%,
+      color-mix(in srgb, var(--glass-edge) 70%, transparent)
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+  /* The content lies on one solid sheet above the sky. */
+  .sheet {
+    background: var(--background);
+    box-shadow: var(--sheet-shadow);
   }
 }
 

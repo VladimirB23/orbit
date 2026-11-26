@@ -53,7 +53,7 @@ export function ItemPanel(props: Props) {
   return (
     <aside
       aria-label={`${ENTITY_LABEL[item.entity]}: ${item.title}`}
-      className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-border border-l bg-card shadow-xl sm:w-[27rem] lg:static lg:z-auto lg:shrink-0 lg:shadow-none"
+      className="glass fixed inset-y-2 right-2 z-40 flex w-[calc(100%-1rem)] origin-[85%_100%] animate-surface flex-col overflow-hidden rounded-[1.375rem] sm:w-[27rem] lg:relative lg:inset-auto lg:z-auto lg:shrink-0"
     >
       <header className="flex min-h-12 items-center gap-1 border-line border-b pr-2 pl-5 text-muted-foreground text-sm">
         <nav aria-label="Путь" className="flex min-w-0 flex-1 items-center gap-1">

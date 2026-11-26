@@ -1,6 +1,6 @@
 /** The order of rows: a click on a field in the tree, a menu for both screens. */
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { dockButton } from '@/components/app/dock';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -72,17 +72,20 @@ export function SortMenu({ sort, onSort }: Sorting) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
+        <button
+          type="button"
           title={sort ? `Порядок: ${describeSort(sort)}` : 'Порядок строк'}
-          className={cn('h-8 bg-card font-normal', sort && 'border-ring')}
+          className={cn(dockButton, sort && 'font-medium text-planned')}
         >
-          {sort ? <Arrow desc={sort.desc} /> : <ArrowUpDown />}
-          {sort ? SORT_FIELDS[sort.key].label : 'Порядок'}
-        </Button>
+          {sort ? (
+            <Arrow desc={sort.desc} className="size-4" />
+          ) : (
+            <ArrowUpDown className="size-4" />
+          )}
+          <span className="max-sm:sr-only">{sort ? SORT_FIELDS[sort.key].label : 'Порядок'}</span>
+        </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-56">
+      <DropdownMenuContent align="center" side="top" className="min-w-56">
         <DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
           Сортировать по полю
         </DropdownMenuLabel>

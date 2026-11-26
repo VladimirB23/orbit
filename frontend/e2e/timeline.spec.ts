@@ -316,3 +316,18 @@ for (const width of [360, 768, 1024, 1920]) {
     await expect(page.getByRole('columnheader', { name: 'Время' })).toBeInViewport();
   });
 }
+
+test('a bar tells its main facts on hover and opens the panel on a click', async ({
+  page,
+  orbit: _,
+}) => {
+  await openTimeline(page);
+  await bar(page, 'KPI design').hover();
+  const hint = page.locator('.glass.pointer-events-none').filter({ hasText: 'План' });
+  await expect(hint).toContainText('KPI design');
+  await expect(hint).toContainText('Coffee Shop Sales Dashboard');
+  await expect(hint).toContainText('Задачи');
+  await bar(page, 'KPI design').click();
+  await expect(panel(page)).toContainText('KPI design');
+  await expect(hint).toBeHidden();
+});

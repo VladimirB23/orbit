@@ -1,15 +1,18 @@
 /** The third look at the same projects: where attention goes and how work moves. */
 import { useMemo } from 'react';
 import { useAnalytics } from '@/api/queries';
+import type { Analytics } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { lead, resolvePeriod } from '@/lib/analytics';
 import type { Day } from '@/lib/dates';
 import type { TreeSearch } from '@/lib/search';
+import type { TreeItem } from '@/lib/tree';
 import { cn } from '@/lib/utils';
 import { ActivityChart } from './activity-chart';
 import { DeadlinesChart } from './deadlines-chart';
 import { type FilterPatch, Filters } from './filters';
 import { FocusChart } from './focus-chart';
+import { OrbitMap } from './orbit-map';
 import { ClosedChart, CycleChart, PlanChart, StatusesChart } from './pace-charts';
 import { Tiles } from './tiles';
 import { TipArea } from './tip';
@@ -18,11 +21,14 @@ interface Props {
   search: TreeSearch;
   today: Day;
   projects: { slug: string; title: string }[];
+  /** Projects of the tree: their deadlines and progress put the planets on orbits. */
+  items: TreeItem[];
   onSearch: (patch: FilterPatch) => void;
   onOpen: (key: string) => void;
 }
 
-export function AnalyticsView({ search, today, projects, onSearch, onOpen }: Props) {
+export function AnalyticsView(props: Props) {
+  const { search, today, projects, items, onSearch, onOpen } = props;
   const period = resolvePeriod(search, today);
   const { data, isError, isPlaceholderData, refetch } = useAnalytics({
     start: period.start ?? undefined,
@@ -52,28 +58,41 @@ export function AnalyticsView({ search, today, projects, onSearch, onOpen }: Pro
       <div className="min-h-0 flex-1 overflow-y-auto">
         <TipArea
           className={cn(
-            '@container/page mx-auto max-w-[100rem] px-4 pt-4 pb-10 transition-opacity',
+            '@container/page mx-auto max-w-[100rem] px-4 pt-4 pb-24 transition-opacity',
             isPlaceholderData && 'opacity-60',
           )}
         >
           {data ? (
             <>
               <h2 className="sr-only">Аналитика</h2>
+              {search.project === undefined && data.focus.length > 0 ? (
+                <section
+                  aria-label="Орбиты"
+                  className="mb-4 grid items-center gap-x-8 gap-y-4 overflow-hidden rounded-xl border border-border bg-card px-4 py-6 @4xl/page:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] @4xl/page:px-8"
+                >
+                  <div className="px-[3%] @2xl/page:px-[14%]">
+                    <OrbitMap rows={data.focus} items={items} today={today} onOpen={onOpen} />
+                  </div>
+                  <div>
+                    <Lead data={data} one={false} className="text-2xl leading-snug" />
+                    <ul className="mt-5 space-y-1.5 text-muted-foreground text-sm">
+                      <li>Ближе к центру: раньше срок. Внутри круга сегодня: срок прошел.</li>
+                      <li>Крупнее: больше внимания, по сессиям и коммитам.</li>
+                      <li>Дуга вокруг: сколько готово.</li>
+                      <li>Пунктир: внимания меньше, чем просит приоритет.</li>
+                      <li>Внешний пояс: без срока или уже закрыт.</li>
+                    </ul>
+                  </div>
+                </section>
+              ) : null}
               <Tiles data={data} />
-              <p className="mt-5 max-w-5xl text-balance text-lg leading-snug">
-                {lead(data, search.project !== undefined).map((part, i) => (
-                  <span
-                    // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one sentence, in order
-                    key={i}
-                    className={cn(
-                      part.tone && 'font-semibold',
-                      part.tone === 'low' && 'text-sun-ink',
-                    )}
-                  >
-                    {part.text}
-                  </span>
-                ))}
-              </p>
+              {(search.project !== undefined || data.focus.length === 0) && (
+                <Lead
+                  data={data}
+                  one={search.project !== undefined}
+                  className="mt-5 max-w-5xl text-lg leading-snug"
+                />
+              )}
               <Band title="Каждый день">
                 <Column className="@3xl/page:col-span-12 @4xl/page:col-span-7">
                   <FocusChart rows={data.focus} today={data.today} onOpen={onOpen} />
@@ -110,6 +129,23 @@ export function AnalyticsView({ search, today, projects, onSearch, onOpen }: Pro
         </TipArea>
       </div>
     </>
+  );
+}
+
+/** The main finding in one sentence: where the focus is and what lacks attention. */
+function Lead({ data, one, className }: { data: Analytics; one: boolean; className: string }) {
+  return (
+    <p className={cn('text-balance', className)}>
+      {lead(data, one).map((part, i) => (
+        <span
+          // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one sentence, in order
+          key={i}
+          className={cn(part.tone && 'font-semibold', part.tone === 'low' && 'text-sun-ink')}
+        >
+          {part.text}
+        </span>
+      ))}
+    </p>
   );
 }
 

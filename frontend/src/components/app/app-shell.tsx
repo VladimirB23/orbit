@@ -1,16 +1,6 @@
 /** Frame around every screen: header, notifications, global shortcuts. */
-import { Link, Outlet, useNavigate, useSearch } from '@tanstack/react-router';
-import {
-  ChartColumn,
-  ChartGantt,
-  Keyboard,
-  ListTree,
-  Monitor,
-  Moon,
-  Plus,
-  Search,
-  Sun,
-} from 'lucide-react';
+import { Outlet, useNavigate } from '@tanstack/react-router';
+import { Keyboard, Monitor, Moon, Sun } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Toaster } from 'sonner';
 import { type LiveState, useLiveUpdates } from '@/api/live';
@@ -30,6 +20,7 @@ import { hotkey, isPaletteKey, undoKey } from '@/lib/hotkeys';
 import type { Screen } from '@/lib/search';
 import { type Theme, useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import { FindContext } from './dock';
 import { ShortcutsDialog } from './shortcuts-dialog';
 
 export function AppShell() {
@@ -39,6 +30,7 @@ export function AppShell() {
   const [help, setHelp] = useState(false);
   const [palette, setPalette] = useState(false);
   const openHelp = useCallback(() => setHelp(true), []);
+  const openPalette = useCallback(() => setPalette(true), []);
   const switchScreen = useSwitchScreen();
   const undo = useUndo();
 
@@ -74,31 +66,18 @@ export function AppShell() {
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-3 border-border border-b bg-card px-4 max-sm:gap-2 max-sm:px-3">
+      <header className="flex h-12 shrink-0 items-center gap-3 px-5 max-sm:gap-2 max-sm:px-3">
         <h1 className="flex items-center gap-2.5 font-semibold text-lg tracking-tight">
           <Logo />
           <span className="max-sm:sr-only">Orbit</span>
         </h1>
         {meta?.database.demo && (
-          <span className="rounded-md bg-sun-wash px-2 py-0.5 text-sm text-sun-ink max-sm:px-1.5">
+          <span className="rounded-full bg-sun-wash px-2.5 py-0.5 text-sm text-sun-ink max-sm:px-1.5">
             Демо<span className="max-xl:sr-only">: данные вымышлены</span>
           </span>
         )}
-        <ScreenSwitch />
         <div className="ml-auto flex items-center gap-1">
           <LiveMark state={live} />
-          <Button
-            variant="ghost"
-            size="sm"
-            className="font-normal text-muted-foreground"
-            title="Найти или открыть (Ctrl+K)"
-            onClick={() => setPalette(true)}
-          >
-            <Search /> <span className="max-sm:sr-only">Найти</span>
-            <kbd className="rounded border border-border px-1.5 font-sans text-xs leading-5 max-md:hidden">
-              Ctrl K
-            </kbd>
-          </Button>
           <Button
             variant="ghost"
             size="icon"
@@ -110,14 +89,6 @@ export function AppShell() {
             <Keyboard />
           </Button>
           <ThemeMenu theme={theme} onChange={setTheme} />
-          <Button
-            size="sm"
-            className="ml-2 h-8 max-sm:ml-0"
-            title="Новый проект (P)"
-            onClick={emitNewProject}
-          >
-            <Plus /> <span className="max-sm:sr-only">Новый проект</span>
-          </Button>
         </div>
       </header>
       {live === 'offline' && (
@@ -126,7 +97,9 @@ export function AppShell() {
           остановлен, запусти «orbit serve»: страница подключится сама.
         </p>
       )}
-      <Outlet />
+      <FindContext.Provider value={openPalette}>
+        <Outlet />
+      </FindContext.Provider>
       <Palette open={palette} onOpenChange={setPalette} onHelp={openHelp} />
       <ShortcutsDialog open={help} onOpenChange={setHelp} />
       <Toaster
@@ -157,39 +130,6 @@ function useSwitchScreen() {
         search: (now) => ({ ...now, screen: now.screen === screen ? undefined : screen }),
       }),
     [navigate],
-  );
-}
-
-/** Looks at the same projects: the project filter and the open panel stay. */
-function ScreenSwitch() {
-  const { screen } = useSearch({ strict: false });
-  const screens = [
-    { value: undefined, label: 'Дерево', key: 'G', Icon: ListTree },
-    { value: 'timeline' as const, label: 'Таймлайн', key: 'G', Icon: ChartGantt },
-    { value: 'analytics' as const, label: 'Аналитика', key: 'A', Icon: ChartColumn },
-  ];
-  return (
-    <nav
-      aria-label="Экран"
-      className="flex shrink-0 overflow-hidden rounded-lg border border-border"
-    >
-      {screens.map(({ value, label, key, Icon }) => (
-        <Link
-          key={label}
-          to="/"
-          search={(now) => ({ ...now, screen: value })}
-          aria-current={screen === value ? 'page' : undefined}
-          title={`${label} (${key})`}
-          className={cn(
-            'flex h-7.5 items-center gap-1.5 px-2.5 text-muted-foreground text-sm hover:text-foreground max-sm:px-2',
-            screen === value && 'bg-selected font-medium text-foreground',
-          )}
-        >
-          <Icon aria-hidden="true" className="size-4" />
-          <span className="max-lg:sr-only">{label}</span>
-        </Link>
-      ))}
-    </nav>
   );
 }
 

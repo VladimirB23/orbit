@@ -1,7 +1,7 @@
 /** One row as a mark on the time scale: a bar with its name inside, or a point. */
 import type { Status } from '@/api/types';
 import { OrbitGlyph } from '@/components/orbit-glyph';
-import { type Day, formatDate, formatDay } from '@/lib/dates';
+import { type Day, formatDay } from '@/lib/dates';
 import { STATUS_LABEL } from '@/lib/status';
 import {
   barBox,
@@ -347,17 +347,4 @@ export function ProjectRail(props: { span: Span; scale: Scale; today: Day; botto
       )}
     </div>
   );
-}
-
-/** Facts for the floating hint. */
-export function facts(item: TreeItem, today: Day): string[] {
-  const lines: string[] = [];
-  if (item.startDate) lines.push(`Старт: ${formatDate(item.startDate)}`);
-  else if (item.actualStart) lines.push(`Начато: ${formatDate(item.actualStart)} (по журналу)`);
-  if (item.dueDate) lines.push(`Срок: ${formatDate(item.dueDate)}`);
-  if (item.actualEnd) {
-    const word = item.status === 'canceled' ? 'Отменено' : 'Закрыто';
-    lines.push(`${word}: ${formatDay(item.actualEnd, today)}`);
-  }
-  return lines;
 }
