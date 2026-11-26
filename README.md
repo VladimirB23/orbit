@@ -38,6 +38,7 @@ generated and this effect was put there on purpose; the screen is what finds it.
 | **Star schema export** for Tableau: 4 dimensions, 4 facts, a data dictionary; an export of real data is labelled private | [`export.py`](backend/src/orbit/export.py) |
 | **An agent as a user.** `--json` on every command, exit codes by kind of error, every change signed by its author | [`cli`](backend/src/orbit/cli) |
 | **Undo from the journal**, not from browser memory: it survives a reload, brings back a deleted milestone with everything inside and refuses to overwrite newer edits | [`undo.py`](backend/src/orbit/domain/undo.py) |
+| **Orbit map.** A project is a planet: nearer the middle means an earlier deadline, bigger means more attention. Planets never touch, a name goes to the side where it hides no neighbour; tests check the layout | [`orbits.ts`](frontend/src/lib/orbits.ts) |
 | **Safe without logins:** listens only on `127.0.0.1`; checks against DNS rebinding and cross-site requests, a CSP without foreign scripts | [`security.py`](backend/src/orbit/api/security.py) |
 | **Decisions are written down** with the options that lost | [`docs/adr`](docs/adr) (Russian) |
 
@@ -125,7 +126,7 @@ schema, and a test fails when they are out of date.
 Python 3.13, FastAPI, SQLAlchemy 2, Alembic, SQLite · React 19, TypeScript, TanStack, Tailwind, shadcn/ui · uv, ruff,
 mypy strict, pytest, Vitest, Playwright, axe.
 
-`sh bin/check` in Git Bash (or `bin\check`) runs what CI runs: lint, types, 563 backend tests, 219 frontend tests and 133
+`sh bin/check` in Git Bash (or `bin\check`) runs what CI runs: lint, types, 563 backend tests, 228 frontend tests and 135
 scenarios in Edge, accessibility in both themes included.
 
 ## Limits
