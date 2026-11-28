@@ -585,6 +585,108 @@
         }
       }
     },
+    "/api/v1/digest": {
+      "get": {
+        "summary": "Digest",
+        "description": "The digest of the day (ADR 0012); markdown is the same text as the file in the vault.",
+        "operationId": "digest_api_v1_digest_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 0,
+              "default": 3,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "markdown"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DigestOut"
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/api/v1/undo": {
       "post": {
         "summary": "Undo Last",
@@ -1818,6 +1920,15 @@
         ],
         "title": "AnalyticsOut"
       },
+      "Assignee": {
+        "type": "string",
+        "enum": [
+          "owner",
+          "claude"
+        ],
+        "title": "Assignee",
+        "description": "Who does a task; nobody (None) means it is not decided yet."
+      },
       "Attention": {
         "type": "string",
         "enum": [
@@ -1988,6 +2099,183 @@
           "days"
         ],
         "title": "DeadlineOut"
+      },
+      "DigestItemOut": {
+        "properties": {
+          "entity": {
+            "$ref": "#/components/schemas/Entity"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "project": {
+            "type": "string",
+            "title": "Project"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "priority": {
+            "type": "integer",
+            "title": "Priority"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assignee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Assignee"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "entity",
+          "id",
+          "project",
+          "title",
+          "status",
+          "priority",
+          "due_date",
+          "days",
+          "reason",
+          "assignee"
+        ],
+        "title": "DigestItemOut"
+      },
+      "DigestOut": {
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DigestItemOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hot": {
+            "items": {
+              "$ref": "#/components/schemas/DigestItemOut"
+            },
+            "type": "array",
+            "title": "Hot"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectDigestOut"
+            },
+            "type": "array",
+            "title": "Projects"
+          },
+          "owner": {
+            "items": {
+              "$ref": "#/components/schemas/DigestItemOut"
+            },
+            "type": "array",
+            "title": "Owner"
+          },
+          "claude": {
+            "items": {
+              "$ref": "#/components/schemas/DigestItemOut"
+            },
+            "type": "array",
+            "title": "Claude"
+          },
+          "later": {
+            "items": {
+              "$ref": "#/components/schemas/DigestItemOut"
+            },
+            "type": "array",
+            "title": "Later"
+          },
+          "dates_to_check": {
+            "items": {
+              "$ref": "#/components/schemas/DigestItemOut"
+            },
+            "type": "array",
+            "title": "Dates To Check"
+          },
+          "quiet": {
+            "items": {
+              "$ref": "#/components/schemas/QuietOut"
+            },
+            "type": "array",
+            "title": "Quiet"
+          },
+          "resting": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Status"
+            },
+            "type": "object",
+            "title": "Resting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "today",
+          "days",
+          "start",
+          "hot",
+          "projects",
+          "owner",
+          "claude",
+          "later",
+          "dates_to_check",
+          "quiet",
+          "resting"
+        ],
+        "title": "DigestOut"
       },
       "Entity": {
         "type": "string",
@@ -2259,6 +2547,58 @@
           "ahead"
         ],
         "title": "FocusRowOut"
+      },
+      "LastDoneOut": {
+        "properties": {
+          "entity": {
+            "$ref": "#/components/schemas/Entity"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entity",
+          "id",
+          "title",
+          "day"
+        ],
+        "title": "LastDoneOut"
+      },
+      "LastSessionOut": {
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "title": "External Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "external_id",
+          "title",
+          "day"
+        ],
+        "title": "LastSessionOut"
       },
       "LimitsOut": {
         "properties": {
@@ -2813,6 +3153,154 @@
         ],
         "title": "ProjectCreate"
       },
+      "ProjectDigestOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "priority": {
+            "type": "integer",
+            "title": "Priority"
+          },
+          "progress": {
+            "type": "number",
+            "title": "Progress"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "future": {
+            "type": "boolean",
+            "title": "Future"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_step": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DigestItemOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "open_tasks": {
+            "type": "integer",
+            "title": "Open Tasks"
+          },
+          "last_session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastSessionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_commit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Commit"
+          },
+          "last_done": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastDoneOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quiet_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quiet Days"
+          },
+          "hot": {
+            "items": {
+              "$ref": "#/components/schemas/DigestItemOut"
+            },
+            "type": "array",
+            "title": "Hot"
+          },
+          "owner": {
+            "items": {
+              "$ref": "#/components/schemas/DigestItemOut"
+            },
+            "type": "array",
+            "title": "Owner"
+          },
+          "claude": {
+            "items": {
+              "$ref": "#/components/schemas/DigestItemOut"
+            },
+            "type": "array",
+            "title": "Claude"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "status",
+          "priority",
+          "progress",
+          "due_date",
+          "future",
+          "stage",
+          "next_step",
+          "open_tasks",
+          "last_session",
+          "last_commit",
+          "last_done",
+          "quiet_days",
+          "hot",
+          "owner",
+          "claude"
+        ],
+        "title": "ProjectDigestOut"
+      },
       "ProjectNodeOut": {
         "properties": {
           "project": {
@@ -3158,6 +3646,45 @@
         "type": "object",
         "title": "ProjectPatch"
       },
+      "QuietOut": {
+        "properties": {
+          "project": {
+            "type": "string",
+            "title": "Project"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project",
+          "name",
+          "days"
+        ],
+        "title": "QuietOut"
+      },
+      "Reason": {
+        "type": "string",
+        "enum": [
+          "overdue",
+          "blocked",
+          "due"
+        ],
+        "title": "Reason"
+      },
       "SessionOut": {
         "properties": {
           "id": {
@@ -3286,6 +3813,37 @@
         ],
         "title": "SignalsOut"
       },
+      "StageOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "progress": {
+            "type": "number",
+            "title": "Progress"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FocusKind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "progress",
+          "kind"
+        ],
+        "title": "StageOut"
+      },
       "Status": {
         "type": "string",
         "enum": [
@@ -3378,6 +3936,16 @@
               }
             ],
             "title": "Comment"
+          },
+          "assignee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Assignee"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -3528,6 +4096,16 @@
               }
             ],
             "title": "Done At"
+          },
+          "assignee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Assignee"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -3545,7 +4123,8 @@
           "position",
           "created_at",
           "updated_at",
-          "done_at"
+          "done_at",
+          "assignee"
         ],
         "title": "TaskOut"
       },
@@ -3650,6 +4229,16 @@
               }
             ],
             "title": "Position"
+          },
+          "assignee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Assignee"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,

@@ -115,6 +115,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/digest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Digest
+         * @description The digest of the day (ADR 0012); markdown is the same text as the file in the vault.
+         */
+        get: operations["digest_api_v1_digest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/undo": {
         parameters: {
             query?: never;
@@ -380,6 +400,12 @@ export interface components {
             deadlines: components["schemas"]["DeadlineOut"][];
         };
         /**
+         * Assignee
+         * @description Who does a task; nobody (None) means it is not decided yet.
+         * @enum {string}
+         */
+        Assignee: "owner" | "claude";
+        /**
          * Attention
          * @description What a project gets of sessions and commits against what its priority asks for.
          * @enum {string}
@@ -447,6 +473,54 @@ export interface components {
             due: string;
             /** Days */
             days: number;
+        };
+        /** DigestItemOut */
+        DigestItemOut: {
+            entity: components["schemas"]["Entity"];
+            /** Id */
+            id: number;
+            /** Project */
+            project: string;
+            /** Title */
+            title: string;
+            status: components["schemas"]["Status"];
+            /** Priority */
+            priority: number;
+            /** Due Date */
+            due_date: string | null;
+            /** Days */
+            days: number | null;
+            reason: components["schemas"]["Reason"] | null;
+            assignee: components["schemas"]["Assignee"] | null;
+        };
+        /** DigestOut */
+        DigestOut: {
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /** Days */
+            days: number;
+            start: components["schemas"]["DigestItemOut"] | null;
+            /** Hot */
+            hot: components["schemas"]["DigestItemOut"][];
+            /** Projects */
+            projects: components["schemas"]["ProjectDigestOut"][];
+            /** Owner */
+            owner: components["schemas"]["DigestItemOut"][];
+            /** Claude */
+            claude: components["schemas"]["DigestItemOut"][];
+            /** Later */
+            later: components["schemas"]["DigestItemOut"][];
+            /** Dates To Check */
+            dates_to_check: components["schemas"]["DigestItemOut"][];
+            /** Quiet */
+            quiet: components["schemas"]["QuietOut"][];
+            /** Resting */
+            resting: {
+                [key: string]: components["schemas"]["Status"];
+            };
         };
         /**
          * Entity
@@ -541,6 +615,31 @@ export interface components {
             stuck: number;
             /** Ahead */
             ahead: number;
+        };
+        /** LastDoneOut */
+        LastDoneOut: {
+            entity: components["schemas"]["Entity"];
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+        };
+        /** LastSessionOut */
+        LastSessionOut: {
+            /** External Id */
+            external_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
         };
         /** LimitsOut */
         LimitsOut: {
@@ -712,6 +811,38 @@ export interface components {
             /** Github Url */
             github_url?: string | null;
         };
+        /** ProjectDigestOut */
+        ProjectDigestOut: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            status: components["schemas"]["Status"];
+            /** Priority */
+            priority: number;
+            /** Progress */
+            progress: number;
+            /** Due Date */
+            due_date: string | null;
+            /** Future */
+            future: boolean;
+            stage: components["schemas"]["StageOut"] | null;
+            next_step: components["schemas"]["DigestItemOut"] | null;
+            /** Open Tasks */
+            open_tasks: number;
+            last_session: components["schemas"]["LastSessionOut"] | null;
+            /** Last Commit */
+            last_commit: string | null;
+            last_done: components["schemas"]["LastDoneOut"] | null;
+            /** Quiet Days */
+            quiet_days: number | null;
+            /** Hot */
+            hot: components["schemas"]["DigestItemOut"][];
+            /** Owner */
+            owner: components["schemas"]["DigestItemOut"][];
+            /** Claude */
+            claude: components["schemas"]["DigestItemOut"][];
+        };
         /** ProjectNodeOut */
         ProjectNodeOut: {
             project: components["schemas"]["ProjectOut"];
@@ -795,6 +926,20 @@ export interface components {
             /** Position */
             position?: number | null;
         };
+        /** QuietOut */
+        QuietOut: {
+            /** Project */
+            project: string;
+            /** Name */
+            name: string;
+            /** Days */
+            days: number | null;
+        };
+        /**
+         * Reason
+         * @enum {string}
+         */
+        Reason: "overdue" | "blocked" | "due";
         /** SessionOut */
         SessionOut: {
             /** Id */
@@ -842,6 +987,17 @@ export interface components {
             /** Upcoming */
             upcoming: number;
         };
+        /** StageOut */
+        StageOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            status: components["schemas"]["Status"];
+            /** Progress */
+            progress: number;
+            kind: components["schemas"]["FocusKind"];
+        };
         /**
          * Status
          * @enum {string}
@@ -870,6 +1026,7 @@ export interface components {
             due_date?: string | null;
             /** Comment */
             comment?: string | null;
+            assignee?: components["schemas"]["Assignee"] | null;
         };
         /** TaskNodeOut */
         TaskNodeOut: {
@@ -918,6 +1075,7 @@ export interface components {
             updated_at: string;
             /** Done At */
             done_at: string | null;
+            assignee: components["schemas"]["Assignee"] | null;
         };
         /** TaskPatch */
         TaskPatch: {
@@ -938,6 +1096,7 @@ export interface components {
             parent_id?: number | null;
             /** Position */
             position?: number | null;
+            assignee?: components["schemas"]["Assignee"] | null;
         };
         /** TotalsOut */
         TotalsOut: {
@@ -1344,6 +1503,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalyticsOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    digest_api_v1_digest_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                format?: "json" | "markdown";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigestOut"];
+                    "text/markdown": string;
                 };
             };
             /** @description Forbidden */

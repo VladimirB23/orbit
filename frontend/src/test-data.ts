@@ -43,6 +43,7 @@ export function task(
       priority: 0,
       comment: null,
       position: 0,
+      assignee: null,
       ...dates,
       ...row,
     },

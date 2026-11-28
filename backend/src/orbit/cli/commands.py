@@ -31,9 +31,11 @@ from orbit.config import (
 from orbit.db.backup import auto_backup, backup_dir, copy_database
 from orbit.db.engine import current_revision, ensure_schema, head_revision, make_engine
 from orbit.db.models import Commit, Event, Milestone, Project, Task, WorkSession
+from orbit.digest_md import digest_path, markdown, write_digest
 from orbit.domain import undo
 from orbit.domain.analytics import Period, analyze
 from orbit.domain.commits import CommitRecord
+from orbit.domain.digest import HORIZON_DAYS, build_digest
 from orbit.domain.enums import CLOSED_STATUSES, Entity, Status
 from orbit.domain.errors import ConflictError, NotFoundError, OrbitError, ValidationError
 from orbit.domain.rules import actor_from_env, is_overdue
@@ -86,6 +88,9 @@ StartOpt = Annotated[str | None, typer.Option("--start", help="Start date, YYYY-
 DueOpt = Annotated[str | None, typer.Option("--due", help="Due date, YYYY-MM-DD.")]
 SummaryOpt = Annotated[str | None, typer.Option("--summary", help="Up to 140 characters.")]
 CommentOpt = Annotated[str | None, typer.Option("--comment", help="Up to 280 characters.")]
+AssigneeOpt = Annotated[
+    str | None, typer.Option("--assignee", help="Who does the task: owner, claude or none.")
+]
 
 # --- plumbing -----------------------------------------------------------------
 
@@ -288,6 +293,41 @@ def stats(
 
 
 @app.command()
+def digest(
+    ctx: typer.Context,
+    days: Annotated[
+        int, typer.Option(help="Deadlines that burn: from today to N days ahead.")
+    ] = HORIZON_DAYS,
+    write: Annotated[
+        bool, typer.Option("--write", help="Rewrite <vault>/Inbox/Сводка.md with it.")
+    ] = False,
+    json_out: JsonOpt = False,
+) -> None:
+    """The digest of the day: what burns, where projects stand, next steps, who does them."""
+    db: Path = ctx.obj.db
+
+    def action(o: Orbit) -> dict[str, Any]:
+        built = build_digest(o, days)
+        text = markdown(built)
+        data: dict[str, Any] = asdict(built) | {"markdown": text}
+        if write:
+            if is_demo(db):
+                raise ValidationError("the demo database does not write into a vault")
+            path = digest_path(need_vault(db))
+            data["file"] = {"path": str(path), "changed": write_digest(path, text)}
+        return data
+
+    def human(data: dict[str, Any]) -> None:
+        if "file" not in data:
+            typer.echo(data["markdown"], nl=False)
+            return
+        state = "written" if data["file"]["changed"] else "unchanged"
+        typer.echo(f"digest {state}: {data['file']['path']}")
+
+    execute(ctx, json_out, action, human)
+
+
+@app.command()
 def log(
     ctx: typer.Context,
     since: Annotated[str | None, typer.Option(help="7d, 12h, 2w or YYYY-MM-DD.")] = None,
@@ -478,6 +518,7 @@ def task_add(
     start: StartOpt = None,
     due: DueOpt = None,
     comment: CommentOpt = None,
+    assignee: AssigneeOpt = None,
     json_out: JsonOpt = False,
 ) -> None:
     """Add a task (optionally into a milestone or under a parent task)."""
@@ -493,6 +534,7 @@ def task_add(
             start_date=start,
             due_date=due,
             comment=comment,
+            assignee=nullable(assignee) if assignee else None,
         )
         return task_payload(o, t)
 
@@ -565,6 +607,7 @@ def set_(
     ] = None,
     parent: Annotated[str | None, typer.Option(help="Parent task id, or none.")] = None,
     position: Annotated[int | None, typer.Option(help="Sort position.")] = None,
+    assignee: AssigneeOpt = None,
     force: ForceOpt = False,
     json_out: JsonOpt = False,
 ) -> None:
@@ -584,6 +627,7 @@ def set_(
             "obsidian_path": obsidian,
             "repo_path": repo,
             "github_url": github,
+            "assignee": assignee,
         }
         changes: dict[str, Any] = {k: nullable(v) for k, v in text_options.items() if v is not None}
         if milestone is not None:
@@ -615,6 +659,18 @@ def set_(
 # --- sessions -----------------------------------------------------------------
 
 
+def need_vault(db: Path) -> Path:
+    vault = load_settings(db, os.environ).vault
+    if vault is None:
+        raise ValidationError(
+            f"no Obsidian vault: write vault = 'D:\\path\\to\\vault'"
+            f" into {settings_file(db)} or set ORBIT_VAULT"
+        )
+    if not vault.is_dir():
+        raise NotFoundError(f"vault {vault} not found")
+    return vault
+
+
 def session_payload(o: Orbit, row: WorkSession) -> dict[str, Any]:
     slugs = {p.id: p.slug for p in o.list_projects(include_archived=True)}
     about = None if row.topic_id is None else slugs[row.topic_id]
@@ -627,15 +683,7 @@ def session_import(ctx: typer.Context, json_out: JsonOpt = False) -> None:
     db: Path = ctx.obj.db
 
     def action(o: Orbit) -> dict[str, Any]:
-        vault = load_settings(db, os.environ).vault
-        if vault is None:
-            raise ValidationError(
-                f"no Obsidian vault: write vault = 'D:\\path\\to\\vault'"
-                f" into {settings_file(db)} or set ORBIT_VAULT"
-            )
-        if not vault.is_dir():
-            raise NotFoundError(f"vault {vault} not found")
-        journal = read_journals(vault)
+        journal = read_journals(need_vault(db))
         result = o.import_sessions(journal.records)
         return asdict(result) | {"unreadable": journal.unreadable}
 

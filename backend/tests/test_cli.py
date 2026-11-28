@@ -213,3 +213,66 @@ def test_undo_refuses_a_row_that_has_changed(run: Any, monkeypatch: pytest.Monke
     run("set", "project", "a", "--name", "B")
     monkeypatch.setenv("ORBIT_ACTOR", "claude")
     assert run("undo").exit_code == 4
+
+
+# --- digest -------------------------------------------------------------------
+
+
+def test_assignee_on_add_and_set(run: Any) -> None:
+    run("project", "add", "a", "--name", "A")
+    task = as_json(run("task", "add", "a", "T", "--assignee", "claude", "--json"))
+    assert task["assignee"] == "claude"
+    changed = as_json(run("set", "task", str(task["id"]), "--assignee", "none", "--json"))
+    assert changed["assignee"] is None
+    bad = run("set", "task", str(task["id"]), "--assignee", "boss")
+    assert bad.exit_code == 1
+
+
+def test_digest_prints_markdown_and_json(run: Any) -> None:
+    run("project", "add", "a", "--name", "A", "--status", "in_progress")
+    run("task", "add", "a", "Step", "--status", "planned", "--assignee", "owner")
+    text = run("digest")
+    assert text.exit_code == 0, text.output
+    assert text.stdout.startswith("# Сводка ")
+    assert "- [ ] **a**: Step (#1)" in text.stdout
+    data = as_json(run("digest", "--days", "7", "--json"))
+    assert data["days"] == 7
+    assert data["projects"][0]["next_step"]["title"] == "Step"
+    assert data["markdown"].startswith("# Сводка ")
+
+
+def test_digest_write_rewrites_the_file_only_on_change(
+    run: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    monkeypatch.setenv("ORBIT_VAULT", str(vault))
+    run("project", "add", "a", "--name", "A", "--status", "in_progress")
+    first = as_json(run("digest", "--write", "--json"))
+    path = vault / "Inbox" / "Сводка.md"
+    assert first["file"] == {"path": str(path), "changed": True}
+    assert path.read_text(encoding="utf-8") == first["markdown"]
+    again = run("digest", "--write")
+    assert again.exit_code == 0
+    assert again.stdout.strip() == f"digest unchanged: {path}"
+
+
+def test_digest_write_needs_a_vault(run: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ORBIT_VAULT", raising=False)
+    result = run("digest", "--write", "--json")
+    assert result.exit_code == 1
+    assert "no Obsidian vault" in json.loads(result.stdout)["error"]["message"]
+
+
+def test_the_demo_database_writes_no_digest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ORBIT_DB", str(tmp_path / "demo.db"))
+    monkeypatch.setenv("ORBIT_VAULT", str(tmp_path))
+    result = CliRunner().invoke(app, ["digest", "--write"])
+    assert result.exit_code == 1
+    assert not (tmp_path / "Inbox").exists()
+
+
+def test_digest_refuses_a_negative_horizon(run: Any) -> None:
+    assert run("digest", "--days", "-1").exit_code == 1

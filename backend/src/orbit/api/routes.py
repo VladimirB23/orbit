@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.orm import Session
@@ -14,8 +14,10 @@ from orbit.api.paths import API_V1
 from orbit.api.state import AppState
 from orbit.config import is_demo
 from orbit.db.models import COMMENT_MAX, SUMMARY_MAX
+from orbit.digest_md import markdown
 from orbit.domain import undo
 from orbit.domain.analytics import Period, all_time, analyze
+from orbit.domain.digest import HORIZON_DAYS, build_digest
 from orbit.domain.enums import Actor, Entity
 from orbit.domain.service import NAME_MAX, TITLE_MAX, UPCOMING_DAYS, Orbit
 
@@ -108,6 +110,23 @@ def analytics(
     last = end or orbit.clock.today()
     first = start or min(all_time(orbit).start, last)
     return s.AnalyticsOut.model_validate(analyze(orbit, Period(first, last), project))
+
+
+@router.get(
+    "/digest",
+    response_model=s.DigestOut,
+    responses={200: {"content": {"text/markdown": {"schema": {"type": "string"}}}}},
+)
+def digest(
+    orbit: OrbitDep,
+    days: Annotated[int, Query(ge=0, le=365)] = HORIZON_DAYS,
+    format: Literal["json", "markdown"] = "json",
+) -> s.DigestOut | Response:
+    """The digest of the day (ADR 0012); markdown is the same text as the file in the vault."""
+    built = build_digest(orbit, days)
+    if format == "markdown":
+        return Response(markdown(built), media_type="text/markdown; charset=utf-8")
+    return s.DigestOut.model_validate(built)
 
 
 # --- undo -----------------------------------------------------------------------

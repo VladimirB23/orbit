@@ -32,6 +32,13 @@ class Actor(StrEnum):
     SYSTEM = "system"
 
 
+class Assignee(StrEnum):
+    """Who does a task; nobody (None) means it is not decided yet."""
+
+    OWNER = "owner"
+    CLAUDE = "claude"
+
+
 class Entity(StrEnum):
     PROJECT = "project"
     MILESTONE = "milestone"

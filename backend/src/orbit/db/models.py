@@ -16,7 +16,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from orbit.db.types import UTCDateTime
-from orbit.domain.enums import Action, Actor, Entity, Status
+from orbit.domain.enums import Action, Actor, Assignee, Entity, Status
 
 # Stable constraint names: required for Alembic batch migrations on SQLite.
 NAMING_CONVENTION = {
@@ -98,6 +98,7 @@ class Task(Base):
         CheckConstraint(STATUS_CHECK, name="status"),
         CheckConstraint("priority BETWEEN 0 AND 4", name="priority"),
         CheckConstraint(f"length(comment) <= {COMMENT_MAX}", name="comment_length"),
+        CheckConstraint(_in("assignee", [a.value for a in Assignee]), name="assignee"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -120,6 +121,8 @@ class Task(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime())
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime())
     done_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    # Who does it (ADR 0012); None: not decided. The last column: added by migration 0007.
+    assignee: Mapped[str | None] = mapped_column(String(20))
 
 
 class Event(Base):

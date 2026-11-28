@@ -6,7 +6,8 @@ from typing import Any, ClassVar, Self
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from orbit.domain.analytics import Step
-from orbit.domain.enums import Action, Actor, Entity, Status
+from orbit.domain.digest import Reason
+from orbit.domain.enums import Action, Actor, Assignee, Entity, Status
 from orbit.domain.rules import Attention
 from orbit.domain.service import FocusKind
 
@@ -65,6 +66,7 @@ class TaskOut(Out):
     created_at: datetime
     updated_at: datetime
     done_at: datetime | None
+    assignee: Assignee | None
 
 
 class SignalsOut(Out):
@@ -273,6 +275,80 @@ class AnalyticsOut(Out):
     deadlines: list[DeadlineOut]
 
 
+class DigestItemOut(Out):
+    entity: Entity
+    id: int
+    project: str
+    title: str
+    status: Status
+    priority: int
+    due_date: date | None
+    days: int | None
+    reason: Reason | None
+    assignee: Assignee | None
+
+
+class StageOut(Out):
+    id: int
+    name: str
+    status: Status
+    progress: float
+    kind: FocusKind
+
+
+class LastSessionOut(Out):
+    external_id: str
+    title: str
+    day: date
+
+
+class LastDoneOut(Out):
+    entity: Entity
+    id: int
+    title: str
+    day: date
+
+
+class QuietOut(Out):
+    project: str
+    name: str
+    days: int | None
+
+
+class ProjectDigestOut(Out):
+    slug: str
+    name: str
+    status: Status
+    priority: int
+    progress: float
+    due_date: date | None
+    future: bool
+    stage: StageOut | None
+    next_step: DigestItemOut | None
+    open_tasks: int
+    last_session: LastSessionOut | None
+    last_commit: date | None
+    last_done: LastDoneOut | None
+    quiet_days: int | None
+    hot: list[DigestItemOut]
+    owner: list[DigestItemOut]
+    claude: list[DigestItemOut]
+
+
+class DigestOut(Out):
+    today: date
+    days: int
+    start: DigestItemOut | None
+    hot: list[DigestItemOut]
+    projects: list[ProjectDigestOut]
+    owner: list[DigestItemOut]
+    claude: list[DigestItemOut]
+    later: list[DigestItemOut]
+    dates_to_check: list[DigestItemOut]
+    quiet: list[QuietOut]
+    resting: dict[str, Status]
+
+
 class LimitsOut(BaseModel):
     name: int
     title: int
@@ -341,6 +417,7 @@ class TaskCreate(In):
     start_date: date | None = None
     due_date: date | None = None
     comment: str | None = None
+    assignee: Assignee | None = None
 
 
 class SessionTopic(In):
@@ -404,3 +481,4 @@ class TaskPatch(Patch):
     milestone_id: int | None = None
     parent_id: int | None = None
     position: int | None = None
+    assignee: Assignee | None = None

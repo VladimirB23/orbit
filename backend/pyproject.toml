@@ -46,6 +46,8 @@ allowed-confusables = ["–"]
 "src/orbit/export.py" = ["RUF001"]
 # So are the messages of the desktop launcher
 "src/orbit/desktop.py" = ["RUF001"]
+"src/orbit/digest_md.py" = ["RUF001"]  # Russian text with commands and slugs inside
+"tests/test_digest_md.py" = ["RUF001"]
 "tests/test_export.py" = ["RUF001"]
 
 [tool.mypy]

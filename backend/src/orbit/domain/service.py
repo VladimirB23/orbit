@@ -31,7 +31,15 @@ from orbit.db.models import (
 )
 from orbit.domain.clock import Clock, SystemClock
 from orbit.domain.commits import CommitImport, CommitRecord
-from orbit.domain.enums import CLOSED_STATUSES, Action, Actor, Entity, Priority, Status
+from orbit.domain.enums import (
+    CLOSED_STATUSES,
+    Action,
+    Actor,
+    Assignee,
+    Entity,
+    Priority,
+    Status,
+)
 from orbit.domain.errors import ConflictError, NotFoundError, ValidationError
 from orbit.domain.rules import (
     Actual,
@@ -86,6 +94,7 @@ TASK_FIELDS = frozenset(
         "position",
         "milestone_id",
         "parent_id",
+        "assignee",
     }
 )
 
@@ -139,6 +148,17 @@ def _optional_id(value: Any) -> int | None:
     return None if value is None else int(value)
 
 
+def _assignee(value: Any) -> str | None:
+    text = "" if value is None else str(value).strip().lower()
+    if not text:
+        return None
+    try:
+        return Assignee(text).value
+    except ValueError:
+        allowed = ", ".join(a.value for a in Assignee)
+        raise ValidationError(f"unknown assignee '{value}', allowed: {allowed} or none") from None
+
+
 def _position(value: Any) -> int:
     position = int(value)
     if position < 0:
@@ -162,6 +182,7 @@ CLEANERS: dict[str, Callable[[Any], Any]] = {
     "position": _position,
     "milestone_id": _optional_id,
     "parent_id": _optional_id,
+    "assignee": _assignee,
 }
 
 
@@ -727,6 +748,7 @@ class Orbit:
         start_date: date | str | None = None,
         due_date: date | str | None = None,
         comment: str | None = None,
+        assignee: Assignee | str | None = None,
     ) -> Task:
         project = self.get_project(project_slug)
         values = _clean(
@@ -739,6 +761,7 @@ class Orbit:
                 "start_date": start_date,
                 "due_date": due_date,
                 "comment": comment,
+                "assignee": assignee,
             }
         )
         check_dates(values["start_date"], values["due_date"])
