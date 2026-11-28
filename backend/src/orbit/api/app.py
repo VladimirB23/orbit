@@ -19,7 +19,7 @@ from orbit.api.ui import BuiltUI
 from orbit.config import UI_DIR
 from orbit.db.engine import ensure_schema, make_engine
 from orbit.domain.clock import Clock, SystemClock
-from orbit.sync import JournalSync, RepoSync
+from orbit.sync import DigestSync, JournalSync, RepoSync
 
 
 def create_app(
@@ -30,7 +30,10 @@ def create_app(
     vault: Path | None = None,
     auto_dates: bool = False,
     repos: bool = False,
+    digest: Path | None = None,
 ) -> FastAPI:
+    """digest: the file the server keeps fresh (ADR 0012); None: it writes nothing."""
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         now = clock or SystemClock()
@@ -47,6 +50,8 @@ def create_app(
                 tasks.append(asyncio.create_task(JournalSync(engine, vault).run(stop)))
             if repos:
                 tasks.append(asyncio.create_task(RepoSync(engine).run(stop)))
+            if digest is not None:
+                tasks.append(asyncio.create_task(DigestSync(engine, digest, now).run(stop)))
             try:
                 yield
             finally:

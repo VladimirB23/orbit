@@ -793,8 +793,18 @@ def start_server(
     if copied is not None:
         say(f"backup: {copied}")
     settings = load_settings(db, os.environ)
+    digest_file = None
+    if settings.digest and not is_demo(db):
+        if settings.vault is None:
+            say("digest = true needs a vault: the digest file is not kept")
+        else:
+            digest_file = digest_path(settings.vault)
     server = create_app(
-        db, vault=settings.vault, auto_dates=settings.auto_dates, repos=not is_demo(db)
+        db,
+        vault=settings.vault,
+        auto_dates=settings.auto_dates,
+        repos=not is_demo(db),
+        digest=digest_file,
     )
     run_server(server, port, on_ready=on_ready, mark=run_file(db, port))
 

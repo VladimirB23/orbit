@@ -8,7 +8,10 @@ from pathlib import Path
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
+from orbit.digest_md import markdown, write_digest
+from orbit.domain.clock import Clock, SystemClock
 from orbit.domain.commits import CommitRecord
+from orbit.domain.digest import build_digest
 from orbit.domain.enums import Actor
 from orbit.domain.service import Orbit
 from orbit.domain.sessions import SessionImport
@@ -16,6 +19,7 @@ from orbit.gitlog import fingerprint, local_folder, read_commits
 from orbit.journal import journal_files, read_journals
 
 INTERVAL_SECONDS = 15.0
+DIGEST_SECONDS = 60.0  # a new day or a change shows up in the file within a minute
 
 log = logging.getLogger(__name__)
 
@@ -111,3 +115,26 @@ class RepoSync(Sync):
                     done[slug] = len(commits)
                 self._seen[slug] = current
         return done
+
+
+class DigestSync(Sync):
+    """Rewrites the digest file when its text differs: a new day or a change of the data."""
+
+    what = "the digest"
+
+    def __init__(
+        self,
+        engine: Engine,
+        path: Path,
+        clock: Clock | None = None,
+        interval: float = DIGEST_SECONDS,
+    ) -> None:
+        super().__init__(engine, interval)
+        self._path = path
+        self._clock = clock or SystemClock()
+
+    def sync(self) -> bool:
+        """True when the file was written."""
+        with Session(self._engine) as session:
+            text = markdown(build_digest(Orbit(session, actor=Actor.SYSTEM, clock=self._clock)))
+        return write_digest(self._path, text)
