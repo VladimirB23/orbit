@@ -54,6 +54,7 @@ export function AppShell() {
         p: emitNewProject,
         g: () => switchScreen('timeline'),
         a: () => switchScreen('analytics'),
+        d: () => switchScreen('day'),
       };
       const action = run[hotkey(event) ?? ''];
       if (!action) return;

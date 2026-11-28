@@ -4,6 +4,9 @@ import { join } from 'node:path';
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { cli, freePort, serve, stop, TEMPLATE } from './orbit';
 
+/** The same key as DAY_SEEN_KEY in src/lib/digest.ts. */
+export const DAY_SEEN_KEY = 'orbit.daySeen';
+
 interface Orbit {
   db: string;
   url: string;
@@ -23,6 +26,8 @@ export const test = base.extend<{ orbit: Orbit; problems: string[] }>({
     const port = await freePort();
     let server = await serve(db, port, vault);
     const url = `http://127.0.0.1:${port}`;
+    // The day screen opens itself at the first look of a day; the other tests start at the tree.
+    await page.addInitScript((key) => localStorage.setItem(key, '"9999-12-31"'), DAY_SEEN_KEY);
     await page.goto(url);
     await page.getByRole('treegrid').waitFor();
     await use({

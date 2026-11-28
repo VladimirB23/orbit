@@ -15,7 +15,8 @@
 - `bin/`: запускатели `orbit` (Git Bash) и `orbit.cmd` (PowerShell); `check` - все проверки разом; `shortcuts.ps1` -
   ярлыки (на компьютере владельца только после "да"), `orbit.ico` (рисует `frontend/scripts/icon.mjs`).
 - `frontend/`: React: `src/lib/` (чистая логика с тестами), `src/api/` (данные), `src/features/` (экраны; `tree` и
-  `timeline` - два вида одних строк, `?screen=timeline`; `analytics` - третий экран, `?screen=analytics`),
+  `timeline` - два вида одних строк, `?screen=timeline`; `analytics` - третий экран, `?screen=analytics`; `day` - план
+  на день из сводки, `?screen=day`, сам открывается при первом взгляде за день),
   `src/components/ui/` (shadcn), `src/index.css` (все цвета и отступы), `e2e/` (Playwright, свой сервер на тест).
 - `data/`: живая база `orbit.db`, настройки `orbit.toml` (`vault = '...'`, `auto_dates = true`, `digest = true`), бэкапы, `demo*.db` —
   только локально, в git не попадает. `out/` (выгрузки, макеты) тоже.

@@ -230,7 +230,7 @@ for (const width of [360, 768, 1024, 1920]) {
 
 test('every screen can be reached on a phone', async ({ page, orbit: _ }) => {
   await page.setViewportSize({ width: 360, height: 700 });
-  for (const name of ['Аналитика', 'Таймлайн', 'Дерево']) {
+  for (const name of ['День', 'Аналитика', 'Таймлайн', 'Дерево']) {
     const link = page.getByRole('link', { name });
     const box = await link.boundingBox();
     const frame = await page.getByRole('navigation', { name: 'Экран' }).boundingBox();

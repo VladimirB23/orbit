@@ -17,6 +17,7 @@ describe('parseTreeSearch', () => {
   it('knows the screen', () => {
     expect(parseTreeSearch({ screen: 'timeline' })).toEqual({ screen: 'timeline' });
     expect(parseTreeSearch({ screen: 'analytics' })).toEqual({ screen: 'analytics' });
+    expect(parseTreeSearch({ screen: 'day' })).toEqual({ screen: 'day' });
     expect(parseTreeSearch({ screen: 'else' })).toEqual({});
   });
 

@@ -75,7 +75,8 @@ bin\orbit seed --demo --half-year
 bin\orbit --db data\demo-half-year.db serve
 ```
 
-The browser opens `http://127.0.0.1:8420`; press `A` for analytics. `Ctrl+C` stops the server. Now change something from
+The browser opens `http://127.0.0.1:8420` on the plan of the day (the first look of a day starts there); `G` for
+the tree and the timeline, `A` for analytics, `D` for the day again. `Ctrl+C` stops the server. Now change something from
 a second terminal in the same folder and watch the page:
 
 ```bat

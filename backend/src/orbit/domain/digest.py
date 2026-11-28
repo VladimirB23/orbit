@@ -83,6 +83,7 @@ class Quiet:
 
 @dataclass
 class ProjectDigest:
+    id: int
     slug: str
     name: str
     status: str
@@ -412,6 +413,7 @@ class _Builder:
         commit = self.last_commit(p.id)
         seen = [d for d in (session.day if session else None, commit) if d is not None]
         return ProjectDigest(
+            id=p.id,
             slug=p.slug,
             name=p.name,
             status=p.status,

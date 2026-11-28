@@ -814,6 +814,8 @@ export interface components {
         };
         /** ProjectDigestOut */
         ProjectDigestOut: {
+            /** Id */
+            id: number;
             /** Slug */
             slug: string;
             /** Name */

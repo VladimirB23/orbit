@@ -6,6 +6,7 @@ import { useMeta, useTree } from '@/api/queries';
 import { Dock } from '@/components/app/dock';
 import { Button } from '@/components/ui/button';
 import { AnalyticsView } from '@/features/analytics/analytics-view';
+import { DayView } from '@/features/day/day-view';
 import { ItemPanel, useEscape } from '@/features/item/item-panel';
 import { places } from '@/features/item/places';
 import { useEdit } from '@/features/item/use-edit';
@@ -14,6 +15,7 @@ import { TimelineView } from '@/features/timeline/timeline-view';
 import { useAppEvents } from '@/lib/app-events';
 import { DEFAULT_COLUMNS, parseColumns } from '@/lib/columns';
 import { toDay } from '@/lib/dates';
+import { DAY_SEEN_KEY, isFirstLookToday } from '@/lib/digest';
 import { openExternal } from '@/lib/external';
 import { asBoolean, asStrings, usePersisted } from '@/lib/persisted';
 import { parseSort, type Sort, sortItems } from '@/lib/sort';
@@ -69,6 +71,10 @@ export function TreePage() {
   const sorting: Sorting = { sort, onSort: (next) => setSort(() => next) };
   const onTimeline = search.screen === 'timeline';
   const onAnalytics = search.screen === 'analytics';
+  const onDay = search.screen === 'day';
+  // Without its own tools: the summary, search, order and filter belong to the rows.
+  const bare = onAnalytics || onDay;
+  const [daySeen, setDaySeen] = usePersisted<unknown>(DAY_SEEN_KEY, null, (value) => value);
   const [treeFields, setTreeFields] = usePersisted('orbit.fields', DEFAULT_COLUMNS, parseColumns);
   const [timeFields, setTimeFields] = usePersisted(
     'orbit.fields.timeline',
@@ -173,6 +179,15 @@ export function TreePage() {
   useEffect(() => {
     if (items && selected) expand(ancestorsOf(items, selected));
   }, [loaded]);
+
+  // The first look of the day starts with the plan of the day, unless a link asks for more.
+  const today = tree.data?.today;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the day is known
+  useEffect(() => {
+    if (!today || !isFirstLookToday(daySeen, today)) return;
+    setDaySeen(() => today);
+    if (search.screen === undefined && search.item === undefined) setSearch({ screen: 'day' });
+  }, [today]);
 
   const isOpen = (item: TreeItem) => rows.find((row) => row.item.key === item.key)?.open ?? false;
 
@@ -290,7 +305,7 @@ export function TreePage() {
   return (
     <div className="flex min-h-0 flex-1 gap-3 px-3 pb-3 max-sm:px-1.5 max-sm:pb-1.5">
       <main className="sheet relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-[1.375rem]">
-        {!onAnalytics && (
+        {!bare && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-3 pb-2">
             <SummaryBar filter={filter} counts={counts} onFilter={setFilter} />
             <div className="flex min-w-56 flex-1 items-center justify-end">
@@ -298,7 +313,16 @@ export function TreePage() {
             </div>
           </div>
         )}
-        {onAnalytics ? (
+        {onDay ? (
+          <DayView
+            today={tree.data.today}
+            names={new Map(projects.map((p) => [p.slug, p.title]))}
+            onOpen={(key) => {
+              const item = findItem(items, key);
+              if (item) open(item);
+            }}
+          />
+        ) : onAnalytics ? (
           <AnalyticsView
             search={search}
             today={tree.data.today}
@@ -321,7 +345,7 @@ export function TreePage() {
           <TreeView {...view} sorting={sorting} />
         )}
         <Dock>
-          {!onAnalytics && (
+          {!bare && (
             <>
               <SortMenu {...sorting} />
               <FilterMenu

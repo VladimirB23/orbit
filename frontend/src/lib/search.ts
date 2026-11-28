@@ -5,8 +5,9 @@ import { type Day, toDate, toDay } from './dates';
 import { isStatus } from './status';
 import { VIEWS, type View } from './tree';
 
-/** The tree when absent: the same rows on a time scale, or numbers about them. */
-export type Screen = 'timeline' | 'analytics';
+/** The tree when absent: the same rows on a time scale, numbers about them, or the day. */
+export type Screen = 'day' | 'timeline' | 'analytics';
+const SCREENS: readonly Screen[] = ['day', 'timeline', 'analytics'];
 
 export interface TreeSearch {
   screen?: Screen;
@@ -46,7 +47,7 @@ const NOTHING: { [key in keyof Required<TreeSearch>]: undefined } = {
 
 export function parseTreeSearch(raw: Record<string, unknown>): TreeSearch {
   const result: TreeSearch = { ...NOTHING };
-  if (raw.screen === 'timeline' || raw.screen === 'analytics') result.screen = raw.screen;
+  if (SCREENS.includes(raw.screen as Screen)) result.screen = raw.screen as Screen;
   // The router reads ?q=5 as a number.
   if (typeof raw.q === 'string' || typeof raw.q === 'number') result.q = String(raw.q);
   if (VIEWS.includes(raw.view as View)) result.view = raw.view as View;

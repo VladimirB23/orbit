@@ -3166,6 +3166,10 @@
       },
       "ProjectDigestOut": {
         "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
           "slug": {
             "type": "string",
             "title": "Slug"
@@ -3292,6 +3296,7 @@
         },
         "type": "object",
         "required": [
+          "id",
           "slug",
           "name",
           "status",

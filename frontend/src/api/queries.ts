@@ -9,7 +9,15 @@ import {
 import { client, unwrap } from './client';
 import { markOwn } from './own-edits';
 import { type Changes, patchTree } from './patch';
-import type { Entity, MilestonePatch, ProjectCreate, ProjectPatch, TaskPatch, Tree } from './types';
+import type {
+  Digest,
+  Entity,
+  MilestonePatch,
+  ProjectCreate,
+  ProjectPatch,
+  TaskPatch,
+  Tree,
+} from './types';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -25,6 +33,7 @@ export const keys = {
   sessions: ['sessions'] as const,
   meta: ['meta'] as const,
   analytics: ['analytics'] as const,
+  digest: ['digest'] as const,
 };
 
 export function refreshData(qc: QueryClient) {
@@ -32,6 +41,7 @@ export function refreshData(qc: QueryClient) {
   void qc.invalidateQueries({ queryKey: keys.events });
   void qc.invalidateQueries({ queryKey: keys.sessions });
   void qc.invalidateQueries({ queryKey: keys.analytics });
+  void qc.invalidateQueries({ queryKey: keys.digest });
 }
 
 // --- reading -----------------------------------------------------------------
@@ -80,6 +90,16 @@ export function useAnalytics(query: AnalyticsQuery) {
   return useQuery({
     queryKey: [...keys.analytics, query],
     queryFn: () => unwrap(client.GET('/api/v1/analytics', { params: { query } })),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** The digest of the day (ADR 0012): the same as `orbit digest --json`. */
+export function useDigest() {
+  return useQuery({
+    queryKey: keys.digest,
+    // Without ?format=markdown the answer is json; the schema lists both kinds.
+    queryFn: async () => (await unwrap(client.GET('/api/v1/digest'))) as Digest,
     placeholderData: keepPreviousData,
   });
 }

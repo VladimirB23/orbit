@@ -1,6 +1,6 @@
 /** The one floating control of the app: screens, search, the order of rows, a new project. */
 import { Link, useSearch } from '@tanstack/react-router';
-import { ChartColumn, ChartGantt, ListTree, Plus, Search } from 'lucide-react';
+import { ChartColumn, ChartGantt, ListTree, Plus, Search, Sun } from 'lucide-react';
 import { createContext, useContext } from 'react';
 import { emitNewProject } from '@/lib/app-events';
 import { cn } from '@/lib/utils';
@@ -19,7 +19,7 @@ export function Dock({ children }: { children?: React.ReactNode }) {
     <div className="pointer-events-none absolute inset-x-0 bottom-3 z-30 flex justify-center px-3">
       <div className="glass pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1.5">
         <ScreenSwitch />
-        <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-foreground/15" />
+        <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-foreground/15 max-sm:mx-0" />
         <button
           type="button"
           title="Найти или открыть (Ctrl+K)"
@@ -51,6 +51,7 @@ export function Dock({ children }: { children?: React.ReactNode }) {
 function ScreenSwitch() {
   const { screen } = useSearch({ strict: false });
   const screens = [
+    { value: 'day' as const, label: 'День', key: 'D', Icon: Sun },
     { value: undefined, label: 'Дерево', key: 'G', Icon: ListTree },
     { value: 'timeline' as const, label: 'Таймлайн', key: 'G', Icon: ChartGantt },
     { value: 'analytics' as const, label: 'Аналитика', key: 'A', Icon: ChartColumn },
@@ -65,7 +66,7 @@ function ScreenSwitch() {
           aria-current={screen === value ? 'page' : undefined}
           title={`${label} (${key})`}
           className={cn(
-            'flex h-8 items-center gap-1.5 rounded-full px-3 text-muted-foreground text-sm hover:text-foreground max-sm:px-2.5',
+            'flex h-8 items-center gap-1.5 rounded-full px-3 text-muted-foreground text-sm hover:text-foreground max-sm:px-2',
             screen === value &&
               'bg-card font-medium text-foreground shadow-[0_1px_3px_rgb(22_30_50/0.14)] dark:bg-white/14',
           )}

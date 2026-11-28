@@ -316,6 +316,7 @@ class QuietOut(Out):
 
 
 class ProjectDigestOut(Out):
+    id: int
     slug: str
     name: str
     status: Status
