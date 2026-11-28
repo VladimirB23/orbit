@@ -81,31 +81,55 @@ function leadOfOne(row: FocusRow): LeadPart[] {
   return parts;
 }
 
-/** The answer before the charts: where attention goes and where it is missing. */
-export function lead({ focus }: Pick<Analytics, 'focus'>, filtered = false): LeadPart[] {
-  if (filtered && focus[0]) return leadOfOne(focus[0]);
+/** The finding split for reading: the focus, then one line per neglected project, or a note. */
+export interface LeadBlocks {
+  main: LeadPart[];
+  low: { name: string; text: string }[];
+  note: string | null;
+}
+
+export function leadBlocks({ focus }: Pick<Analytics, 'focus'>): LeadBlocks {
   const main = focus.find((row) => row.sessions + row.commits > 0);
-  if (!main) return [{ text: 'За этот период нет ни сессий, ни коммитов.' }];
-  const parts: LeadPart[] = [
-    { text: 'Основной фокус: ' },
-    { text: main.name, tone: 'strong' },
-    { text: `, ${percent(main.share)} внимания. ` },
-  ];
+  if (!main) {
+    return { main: [{ text: 'За этот период нет ни сессий, ни коммитов.' }], low: [], note: null };
+  }
   const low = focus
     .filter((row) => row.attention === 'low')
-    .sort((a, b) => a.share / (a.expected || 1) - b.share / (b.expected || 1));
-  if (low.length > 0) {
-    parts.push({ text: 'Мало внимания: ' });
-    low.forEach((row, i) => {
-      parts.push({ text: row.name, tone: 'low' });
-      parts.push({ text: `, ${percent(row.share)} при ожидаемых ${percent(row.expected ?? 0)}` });
-      parts.push({ text: i === low.length - 1 ? '.' : '; ' });
-    });
-  } else if (focus.some((row) => row.attention !== 'unknown')) {
-    parts.push({ text: 'Внимание распределено примерно по приоритетам.' });
-  } else {
-    parts.push({ text: 'Судить о распределении рано: мало сессий и коммитов.' });
+    .sort((a, b) => a.share / (a.expected || 1) - b.share / (b.expected || 1))
+    .map((row) => ({
+      name: row.name,
+      text: `${percent(row.share)} при ожидаемых ${percent(row.expected ?? 0)}`,
+    }));
+  let note: string | null = null;
+  if (low.length === 0) {
+    note = focus.some((row) => row.attention !== 'unknown')
+      ? 'Внимание распределено примерно по приоритетам.'
+      : 'Судить о распределении рано: мало сессий и коммитов.';
   }
+  return {
+    main: [
+      { text: 'Основной фокус: ' },
+      { text: main.name, tone: 'strong' },
+      { text: `, ${percent(main.share)} внимания.` },
+    ],
+    low,
+    note,
+  };
+}
+
+/** The answer before the charts: where attention goes and where it is missing. */
+export function lead(data: Pick<Analytics, 'focus'>, filtered = false): LeadPart[] {
+  if (filtered && data.focus[0]) return leadOfOne(data.focus[0]);
+  const { main, low, note } = leadBlocks(data);
+  if (low.length === 0 && note === null) return main;
+  const parts: LeadPart[] = [...main, { text: ' ' }];
+  if (note !== null) return [...parts, { text: note }];
+  parts.push({ text: 'Мало внимания: ' });
+  low.forEach((row, i) => {
+    parts.push({ text: row.name, tone: 'low' });
+    parts.push({ text: `, ${row.text}` });
+    parts.push({ text: i === low.length - 1 ? '.' : '; ' });
+  });
   return parts;
 }
 

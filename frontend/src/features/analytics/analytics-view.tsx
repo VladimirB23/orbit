@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useAnalytics } from '@/api/queries';
 import type { Analytics } from '@/api/types';
 import { Button } from '@/components/ui/button';
-import { lead, resolvePeriod } from '@/lib/analytics';
+import { lead, leadBlocks, resolvePeriod } from '@/lib/analytics';
 import type { Day } from '@/lib/dates';
 import type { TreeSearch } from '@/lib/search';
 import type { TreeItem } from '@/lib/tree';
@@ -74,14 +74,20 @@ export function AnalyticsView(props: Props) {
                     <OrbitMap rows={data.focus} items={items} today={today} onOpen={onOpen} />
                   </div>
                   <div>
-                    <Lead data={data} one={false} className="text-2xl leading-snug" />
-                    <ul className="mt-5 space-y-1.5 text-muted-foreground text-sm">
-                      <li>Ближе к центру: раньше срок. Внутри круга сегодня: срок прошел.</li>
-                      <li>Крупнее: больше внимания, по сессиям и коммитам.</li>
-                      <li>Дуга вокруг: сколько готово.</li>
-                      <li>Пунктир: внимания меньше, чем просит приоритет.</li>
-                      <li>Внешний пояс: без срока или уже закрыт.</li>
-                    </ul>
+                    <Finding data={data} />
+                    <section
+                      aria-label="Как читать карту"
+                      className="mt-8 border-border border-t pt-4 text-muted-foreground text-sm"
+                    >
+                      <p className="mb-1.5 font-semibold text-foreground">Как читать карту</p>
+                      <ul className="space-y-1.5">
+                        <li>Ближе к центру: раньше срок. Внутри круга сегодня: срок прошел.</li>
+                        <li>Крупнее: больше внимания, по сессиям и коммитам.</li>
+                        <li>Дуга вокруг: сколько готово.</li>
+                        <li>Пунктир: внимания меньше, чем просит приоритет.</li>
+                        <li>Внешний пояс: без срока или уже закрыт.</li>
+                      </ul>
+                    </section>
                   </div>
                 </section>
               ) : null}
@@ -146,6 +152,36 @@ function Lead({ data, one, className }: { data: Analytics; one: boolean; classNa
         </span>
       ))}
     </p>
+  );
+}
+
+/** The same finding beside the map, in blocks: the focus first, then who lacks attention. */
+function Finding({ data }: { data: Analytics }) {
+  const { main, low, note } = leadBlocks(data);
+  return (
+    <div>
+      <p className="text-balance text-2xl leading-snug">
+        {main.map((part, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one sentence, in order
+          <span key={i} className={cn(part.tone && 'font-semibold')}>
+            {part.text}
+          </span>
+        ))}
+      </p>
+      {low.length > 0 && (
+        <>
+          <p className="mt-4 font-semibold">Мало внимания</p>
+          <ul className="mt-1.5 space-y-1">
+            {low.map((row) => (
+              <li key={row.name}>
+                <span className="font-semibold text-sun-ink">{row.name}</span>: {row.text}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {note && <p className="mt-4">{note}</p>}
+    </div>
   );
 }
 

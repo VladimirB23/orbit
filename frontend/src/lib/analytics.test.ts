@@ -11,6 +11,7 @@ import {
   labelEvery,
   lateText,
   lead,
+  leadBlocks,
   niceTop,
   periodText,
   planTitle,
@@ -115,6 +116,29 @@ describe('lead', () => {
     const few = [row('A', { share: 1, expected: 1, attention: 'unknown', sessions: 2 })];
     expect(text({ focus: few })).toBe(
       'Основной фокус: A, 100% внимания. Судить о распределении рано: мало сессий и коммитов.',
+    );
+  });
+
+  it('splits the same finding into blocks to read beside the map', () => {
+    const focus = [
+      row('A', { share: 0.9, expected: 0.2, attention: 'high', sessions: 9 }),
+      row('B', { share: 0.08, expected: 0.3, attention: 'low', sessions: 1 }),
+      row('C', { share: 0.02, expected: 0.5, attention: 'low', sessions: 1 }),
+    ];
+    const blocks = leadBlocks(analytics({ focus }));
+    expect(blocks.main.map((part) => part.text).join('')).toBe('Основной фокус: A, 90% внимания.');
+    expect(blocks.low).toEqual([
+      { name: 'C', text: '2% при ожидаемых 50%' },
+      { name: 'B', text: '8% при ожидаемых 30%' },
+    ]);
+    expect(blocks.note).toBeNull();
+    const fair = [row('A', { share: 1, expected: 1, attention: 'fair', sessions: 5 })];
+    expect(leadBlocks(analytics({ focus: fair }))).toMatchObject({
+      low: [],
+      note: 'Внимание распределено примерно по приоритетам.',
+    });
+    expect(leadBlocks(analytics({ focus: [] })).main[0]?.text).toBe(
+      'За этот период нет ни сессий, ни коммитов.',
     );
   });
 
