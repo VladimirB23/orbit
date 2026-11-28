@@ -108,7 +108,11 @@ def seed_demo(session: Session, today: date) -> dict[str, int]:
     rph = claude.add_task("coffee-dashboard", "Revenue per hour", milestone_id=m_kpi.id)
     churn = claude.add_task("coffee-dashboard", "Loyalty churn metric", milestone_id=m_kpi.id)
     claude.add_task(
-        "coffee-dashboard", "Average ticket by store", milestone_id=m_kpi.id, status=S.PLANNED
+        "coffee-dashboard",
+        "Average ticket by store",
+        milestone_id=m_kpi.id,
+        status=S.PLANNED,
+        assignee="claude",
     )
     clock.at(11, 17)
     owner.update_task(kpis.id, status=S.DONE, comment="8 KPIs, agreed with the 'owner'")
@@ -134,6 +138,7 @@ def seed_demo(session: Session, today: date) -> dict[str, int]:
         milestone_id=m_dash.id,
         priority=4,
         due_date=d(10),
+        assignee="owner",
     )
 
     # --- SQL Interview Practice: one overdue milestone --------------------------
@@ -167,7 +172,7 @@ def seed_demo(session: Session, today: date) -> dict[str, int]:
     lag = claude.add_task(
         "sql-practice", "LAG/LEAD for retention", milestone_id=m_window.id, due_date=d(-1)
     )
-    claude.add_task("sql-practice", "Gaps and islands", milestone_id=m_window.id)
+    claude.add_task("sql-practice", "Gaps and islands", milestone_id=m_window.id, assignee="claude")
     clock.at(8, 22)
     claude.update_task(rn.id, status=S.DONE)
     clock.at(6, 22)
@@ -176,7 +181,13 @@ def seed_demo(session: Session, today: date) -> dict[str, int]:
         lag.id, status=S.IN_PROGRESS, comment="Cohort query works, need monthly view"
     )
     clock.at(2, 20)
-    owner.add_task("sql-practice", "Book a mock interview slot", milestone_id=m_mock.id, priority=3)
+    owner.add_task(
+        "sql-practice",
+        "Book a mock interview slot",
+        milestone_id=m_mock.id,
+        priority=3,
+        assignee="owner",
+    )
 
     # --- Home Budget Tracker: paused --------------------------------------------
     clock.at(20, 19)

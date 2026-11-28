@@ -17,6 +17,7 @@ from orbit.domain.errors import ValidationError
 from orbit.domain.service import FocusKind, MilestoneNode, Orbit, ProjectNode, TaskNode
 
 HORIZON_DAYS = 3  # "burns" is the next days; a week is already a plan
+LATER_MAX = 5  # "when everything is done": a short list, not the whole backlog
 QUIET_DAYS = 7  # a running project without sessions and commits for so long is worth a look
 # Statuses of a project that is worked on, and of a row that has promised something or is stuck.
 ACTIVE = frozenset({Status.PLANNED, Status.IN_PROGRESS, Status.BLOCKED})
@@ -153,6 +154,7 @@ class _Builder:
         self.today = orbit.clock.today()
         self.order: dict[str, int] = {}
         self.tree_index: dict[int, int] = {}
+        self.candidates: dict[str, list[DigestItem]] = {}
 
     # --- items ----------------------------------------------------------------
 
@@ -264,31 +266,51 @@ class _Builder:
 
     # --- next step ------------------------------------------------------------
 
-    def next_step(self, node: ProjectNode) -> DigestItem | None:
-        """See ADR 0012: where to look, who fits, in which order."""
+    def steps(self, node: ProjectNode) -> list[DigestItem]:
+        """What can be done in a project, best first; the first one is the next step (ADR 0012)."""
         stage = _stage(node)
         slug = node.project.slug
+        found: list[DigestItem] = []
         if stage is not None and not _leaves(stage.tasks):
             # The work of the stage is not written down yet, or it is all done: the stage itself.
-            return self.item(Entity.MILESTONE, stage.milestone, slug)
+            found.append(self.item(Entity.MILESTONE, stage.milestone, slug))
         scopes: list[Sequence[TaskNode]] = [stage.tasks] if stage else []
         scopes.append(node.tasks)
         scopes += [m.tasks for m in node.milestones if m is not stage and _open(m.milestone.status)]
         for fits in (STEPS, frozenset({Status.BACKLOG})):
             for scope in scopes:
-                found = [t for t in _leaves(scope) if Status(t.status) in fits]
-                if found:
-                    best = min(
-                        found,
-                        key=lambda t: (
-                            t.status != Status.IN_PROGRESS,
-                            t.due_date or date.max,
-                            -t.priority,
-                            self.tree_index[t.id],
-                        ),
+                fitting = [t for t in _leaves(scope) if Status(t.status) in fits]
+                fitting.sort(
+                    key=lambda t: (
+                        t.status != Status.IN_PROGRESS,
+                        t.due_date or date.max,
+                        -t.priority,
+                        self.tree_index[t.id],
                     )
-                    return self.item(Entity.TASK, best, slug)
-        return None
+                )
+                found += [self.item(Entity.TASK, t, slug) for t in fitting]
+        return found
+
+    def later(self, rows: list[ProjectDigest], hot: list[DigestItem]) -> list[DigestItem]:
+        """When the rest is done: next steps of calm projects, then what follows the steps."""
+        later = [r.next_step for r in rows if not r.hot and r.next_step is not None]
+        taken = {(i.entity, i.id) for i in hot}
+        taken |= {(r.next_step.entity, r.next_step.id) for r in rows if r.next_step}
+        queues = [
+            [
+                c
+                for c in self.candidates[r.slug]
+                if c.entity == Entity.TASK
+                and Status(c.status) in STEPS
+                and (c.entity, c.id) not in taken
+            ]
+            for r in rows
+        ]
+        while len(later) < LATER_MAX and any(queues):
+            for queue in queues:  # one from every project in turn
+                if queue and len(later) < LATER_MAX:
+                    later.append(queue.pop(0))
+        return later
 
     # --- the whole --------------------------------------------------------------
 
@@ -335,10 +357,10 @@ class _Builder:
             )
         )
 
-        later = [r.next_step for r in rows if not r.hot and r.next_step is not None]
-        start = next(
-            (h for h in hot if h.status != Status.BLOCKED and h.assignee != "claude"), None
-        ) or next(
+        later = self.later(rows, hot)
+        # A task first: a whole milestone or project is put out through its tasks.
+        free = [h for h in hot if h.status != Status.BLOCKED and h.assignee != "claude"]
+        start = next((h for h in free if h.entity == Entity.TASK), next(iter(free), None)) or next(
             (
                 r.next_step
                 for r in rows
@@ -373,6 +395,7 @@ class _Builder:
 
     def project(self, node: ProjectNode, hot: list[DigestItem]) -> ProjectDigest:
         p = node.project
+        self.candidates[p.slug] = self.steps(node)
         stage = _stage(node)
         open_tasks = sum(_open(t.task.status) for t in self.tasks(node))
         session = self.last_session(p.id)
@@ -399,7 +422,7 @@ class _Builder:
                     else FocusKind.NEXT
                 ).value,
             ),
-            next_step=self.next_step(node),
+            next_step=next(iter(self.candidates[p.slug]), None),
             open_tasks=open_tasks,
             last_session=session,
             last_commit=commit,

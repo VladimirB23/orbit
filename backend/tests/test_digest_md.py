@@ -77,7 +77,10 @@ def test_the_whole_digest(orbit: Orbit) -> None:
     assert "| shop | в работе: Stage 2. Cart (0%); всего 0% |" in text
     assert "| blog | без этапов; всего 0% | сессия 15.11: An outline |" in text
     assert "- [ ] **shop**: Review the design (#3)" in text
-    assert "## Можно поручить Claude\n\n- **shop**: Write the README (#2)" in text
+    assert (
+        "## Можно поручить Claude\n\n- **shop**: Write the README (#2), срок завтра (25.11)\n"
+        in text
+    )
     assert "## Если все сделано\n\n- **blog**: First post (#4)" in text
     assert "- **dream**: проект Dream - идея, но срок через 2 дня (26.11)" in text
     assert "- **blog**: в работе, но сессий и коммитов нет 9 дней" in text
@@ -119,3 +122,10 @@ def test_a_name_that_already_says_what_it_is(orbit: Orbit) -> None:
     text = markdown(build_digest(orbit))
     assert "- **a**: Этап 0. Start, срок завтра (25.11)" in text
     assert "этап Этап" not in text
+
+
+def test_a_running_stage_without_open_tasks_is_to_be_closed(orbit: Orbit) -> None:
+    orbit.add_project("a", name="A", status=Status.IN_PROGRESS)
+    orbit.add_milestone("a", "M", status=Status.IN_PROGRESS)
+    text = markdown(build_digest(orbit))
+    assert "- **a**: этап M: задачи кончились, закрыть этап или дописать" in text

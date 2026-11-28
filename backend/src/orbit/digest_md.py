@@ -73,22 +73,24 @@ def when(item: DigestItem) -> str:
     return f"срок через {days_word(item.days)} ({day})"
 
 
-def line(item: DigestItem, limit: int | None = None) -> str:
+def line(item: DigestItem, limit: int | None = None, who: bool = True) -> str:
     parts = [what(item, limit)]
     if item.status == Status.BLOCKED:
         parts.append("заблокировано")
     if item.due_date is not None:
         parts.append(when(item))
-    if item.assignee == "claude":
+    if who and item.assignee == "claude":
         parts.append("Claude")
     return ", ".join(parts)
 
 
 def step(item: DigestItem, limit: int | None = None) -> str:
     """A milestone as a step means its work has not been written down yet."""
-    if item.entity == Entity.MILESTONE:
-        return "начать " + line(item, limit)
-    return line(item, limit)
+    if item.entity != Entity.MILESTONE:
+        return line(item, limit)
+    if item.status == Status.IN_PROGRESS:
+        return line(item, limit) + ": задачи кончились, закрыть этап или дописать"
+    return "начать " + line(item, limit)
 
 
 def _bullet(item: DigestItem, text: str, box: bool = False) -> str:
@@ -101,7 +103,7 @@ def _bullet(item: DigestItem, text: str, box: bool = False) -> str:
 def _start(d: Digest) -> list[str]:
     if d.start is None:
         return ["Ничего не горит и следующих шагов нет."]
-    return [_bullet(d.start, step(d.start))]
+    return [_bullet(d.start, line(d.start) if d.start.reason else step(d.start))]
 
 
 def _hot(d: Digest) -> list[str]:
@@ -165,7 +167,7 @@ def _table(d: Digest) -> list[str]:
 
 
 def _list(items: list[DigestItem], empty: str, box: bool = False) -> list[str]:
-    return [_bullet(item, line(item), box) for item in items] or [empty]
+    return [_bullet(item, line(item, who=False), box) for item in items] or [empty]
 
 
 def _later(d: Digest) -> list[str]:

@@ -419,3 +419,31 @@ def test_a_day_is_a_local_day(orbit: Orbit, clock: FakeClock) -> None:
     late = datetime(2026, 11, 23, 22, 30, tzinfo=UTC)  # 01:30 of the 24th locally
     orbit.import_commits("a", [CommitRecord("abc", late)])
     assert project(build_digest(orbit), "a").last_commit == TODAY
+
+
+def test_start_is_a_task_rather_than_its_late_milestone(orbit: Orbit) -> None:
+    orbit.add_project("a", name="A", status=Status.IN_PROGRESS)
+    m = orbit.add_milestone("a", "M", status=Status.IN_PROGRESS, due_date=day(-3))
+    orbit.add_task("a", "task", milestone_id=m.id, status=Status.PLANNED, due_date=day(-1))
+    start = build_digest(orbit).start
+    assert start is not None and start.title == "task"
+
+
+def test_later_goes_on_with_what_follows_the_steps(orbit: Orbit) -> None:
+    orbit.add_project("hot", name="Hot", status=Status.IN_PROGRESS)
+    orbit.add_task("hot", "fire", status=Status.PLANNED, due_date=day(0))
+    orbit.add_task("hot", "after the fire", status=Status.PLANNED)
+    orbit.add_task("hot", "an idea", status=Status.BACKLOG)
+    orbit.add_project("calm", name="Calm", status=Status.IN_PROGRESS)
+    for n in range(6):
+        orbit.add_task("calm", f"calm {n}", status=Status.PLANNED)
+
+    later = build_digest(orbit).later
+
+    assert [s.title for s in later] == [
+        "calm 0",
+        "after the fire",
+        "calm 1",
+        "calm 2",
+        "calm 3",
+    ]
