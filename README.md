@@ -46,7 +46,7 @@ generated and this effect was put there on purpose; the screen is what finds it.
 | **Decisions are written down** with the options that lost | [`docs/adr`](docs/adr) (Russian) |
 
 <details>
-<summary>Tree and timeline</summary>
+<summary>Tree, timeline and the day</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/tree-dark.png">
@@ -56,6 +56,11 @@ generated and this effect was put there on purpose; the screen is what finds it.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/timeline-dark.png">
   <img alt="Timeline with plan and fact, late milestones are hatched" src="docs/images/timeline-light.png">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/day-dark.png">
+  <img alt="The plan of the day: where to begin, what burns, every active project with its next step" src="docs/images/day-light.png">
 </picture>
 
 </details>

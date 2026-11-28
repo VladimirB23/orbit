@@ -25,6 +25,7 @@ const SHOTS = [
     path: '/?screen=analytics&period=90d',
     height: 1000,
   },
+  { name: 'day', db: 'demo-half-year.db', path: '/?screen=day', height: 1000 },
 ];
 
 const freePort = () =>
@@ -61,12 +62,14 @@ try {
         locale: 'ru-RU',
         deviceScaleFactor: 1.5,
       });
-      await page.addInitScript(() =>
+      await page.addInitScript(() => {
         localStorage.setItem(
           'orbit.expanded',
           JSON.stringify(['project-1', 'milestone-3', 'milestone-4']),
-        ),
-      );
+        );
+        // Each picture shows its own screen, not the plan of the day of a first look.
+        localStorage.setItem('orbit.daySeen', JSON.stringify('9999-12-31'));
+      });
       await page.goto(url + path);
       await page.waitForTimeout(1200);
       await page.screenshot({ path: join(out, `${name}-${theme}.png`) });

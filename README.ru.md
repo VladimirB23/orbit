@@ -45,7 +45,7 @@ Claude.** Orbit показывает, что в приоритете, что з�
 | **Решения записаны** вместе с отвергнутыми вариантами | [`docs/adr`](docs/adr) |
 
 <details>
-<summary>Дерево и таймлайн</summary>
+<summary>Дерево, таймлайн и день</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/tree-dark.png">
@@ -55,6 +55,11 @@ Claude.** Orbit показывает, что в приоритете, что з�
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/timeline-dark.png">
   <img alt="Таймлайн с планом и фактом, опоздания заштрихованы" src="docs/images/timeline-light.png">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/day-dark.png">
+  <img alt="План на день: с чего начать, что горит, у каждого проекта следующий шаг" src="docs/images/day-light.png">
 </picture>
 
 </details>
