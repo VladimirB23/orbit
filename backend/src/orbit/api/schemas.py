@@ -339,6 +339,7 @@ class DigestOut(Out):
     today: date
     days: int
     start: DigestItemOut | None
+    start_for: DigestItemOut | None
     hot: list[DigestItemOut]
     projects: list[ProjectDigestOut]
     owner: list[DigestItemOut]

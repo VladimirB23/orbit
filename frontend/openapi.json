@@ -2204,6 +2204,16 @@
               }
             ]
           },
+          "start_for": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DigestItemOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "hot": {
             "items": {
               "$ref": "#/components/schemas/DigestItemOut"
@@ -2266,6 +2276,7 @@
           "today",
           "days",
           "start",
+          "start_for",
           "hot",
           "projects",
           "owner",

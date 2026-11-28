@@ -1,6 +1,6 @@
 # Orbit — PRD
 
-v0.8 · 2026-11-25 · этапы 1-6 готовы, репозиторий публичный с 25.11; модель: `docs/adr/0002-data-model-rules.md`, API и интерфейс: `docs/adr/0003-api-and-ui.md`, ссылки и сессии: `docs/adr/0004-links-and-sessions.md`, таймлайн: `docs/adr/0005-timeline.md`, отмена и поля: `docs/adr/0006-undo-and-fields.md`, аналитика и экспорт: `docs/adr/0007-analytics.md`, автоматические сроки: `docs/adr/0008-automatic-dates.md`, запуск с рабочего стола: `docs/adr/0009-desktop-launch.md`, будущие проекты: `docs/adr/0010-future-projects.md`
+v0.9 · 2026-11-28 · этапы 1-6 и 10 готовы, сводка (11) в работе, репозиторий публичный с 25.11; модель: `docs/adr/0002-data-model-rules.md`, API и интерфейс: `docs/adr/0003-api-and-ui.md`, ссылки и сессии: `docs/adr/0004-links-and-sessions.md`, таймлайн: `docs/adr/0005-timeline.md`, отмена и поля: `docs/adr/0006-undo-and-fields.md`, аналитика и экспорт: `docs/adr/0007-analytics.md`, автоматические сроки: `docs/adr/0008-automatic-dates.md`, сводка: `docs/adr/0012-digest.md`, запуск с рабочего стола: `docs/adr/0009-desktop-launch.md`, будущие проекты: `docs/adr/0010-future-projects.md`
 
 ## Проблема
 
@@ -32,7 +32,7 @@ v0.8 · 2026-11-25 · этапы 1-6 готовы, репозиторий пуб
 |---|---|
 | `projects` | id, slug (уникальный, = папка в `D:\Projects`), name, status, priority, start_date, due_date, summary (до 140 симв.), obsidian_path, repo_path, github_url, position, created_at, updated_at, done_at, archived_at |
 | `milestones` | id, project_id, name, status, start_date, due_date, summary, position, created_at, updated_at, done_at |
-| `tasks` | id, project_id, milestone_id?, parent_id?, title, status, priority, start_date, due_date, comment (до 280 симв.), position, created_at, updated_at, done_at |
+| `tasks` | id, project_id, milestone_id?, parent_id?, title, status, priority, start_date, due_date, comment (до 280 симв.), position, created_at, updated_at, done_at, assignee (`owner` / `claude` / пусто: кто делает, ADR 0012) |
 | `events` | id, at, actor (`owner` / `claude` / `system`), entity, entity_id, action (`create` / `update` / `delete`), field, old_value, new_value, batch (действие), undoes (что отменяет) |
 | `sessions` | id, external_id (id сессии Claude), project_id, started_at, ended_at, title, prompts, files, commits (числа), folder, topic_id (о каком проекте, если шла в другом) — импорт журналов сессий из Obsidian (ADR 0004, 0010) |
 | `commits` | id, project_id, sha, committed_at — из git папки проекта (ADR 0007) |
@@ -137,6 +137,7 @@ orbit serve                       # API + UI on http://127.0.0.1:8420, this comp
 | 8   | Вкладка "День": планер, календарь, привычки                                          | после релиза, предложение в ADR 0008                |
 | 9   | Напоминания в orbit и Telegram, синхронно                                            | после релиза (ADR 0008)    |
 | 10  | Новый облик: стекло над листом, карта орбит в аналитике, подсказка на таймлайне        | готово 27.11 (ADR 0011)    |
+| 11  | Сводка на день: `orbit digest`, файл в vault, API, поле "кто делает"; затем экран       | ядро 28.11 (ADR 0012), экран и Telegram отдельно |
 
 ## После первой версии
 

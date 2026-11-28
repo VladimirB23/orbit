@@ -25,6 +25,8 @@ sessions, promises and half-started ideas used to be scattered over folders and 
   continue it.
 - **First things first:** the share of sessions and commits each project gets against the share its priority asks for.
 - **What to drop:** how long a project has stood still, what is overdue, what never left the idea stage.
+- **The day in a minute:** `orbit digest` says what burns, where each project stands, its next step and what waits for
+  you. It is built from the data, without AI.
 
 On the demo history above, the project with the highest priority got 1 of 134 sessions in 90 days. The data is
 generated and this effect was put there on purpose; the screen is what finds it.
@@ -39,6 +41,7 @@ generated and this effect was put there on purpose; the screen is what finds it.
 | **An agent as a user.** `--json` on every command, exit codes by kind of error, every change signed by its author | [`cli`](backend/src/orbit/cli) |
 | **Undo from the journal**, not from browser memory: it survives a reload, brings back a deleted milestone with everything inside and refuses to overwrite newer edits | [`undo.py`](backend/src/orbit/domain/undo.py) |
 | **Orbit map.** A project is a planet: nearer the middle means an earlier deadline, bigger means more attention. Planets never touch, a name goes to the side where it hides no neighbour; tests check the layout | [`orbits.ts`](frontend/src/lib/orbits.ts) |
+| **A digest without AI.** Each rule (the next step, what burns, a quiet project) has a test of its own; the same data on the same day gives the same text | [`digest.py`](backend/src/orbit/domain/digest.py), [ADR 0012](docs/adr/0012-digest.md) (Russian) |
 | **Safe without logins:** listens only on `127.0.0.1`; checks against DNS rebinding and cross-site requests, a CSP without foreign scripts | [`security.py`](backend/src/orbit/api/security.py) |
 | **Decisions are written down** with the options that lost | [`docs/adr`](docs/adr) (Russian) |
 
@@ -79,7 +82,31 @@ a second terminal in the same folder and watch the page:
 bin\orbit --db data\demo-half-year.db task list --open
 bin\orbit --db data\demo-half-year.db set project job-search --status paused
 bin\orbit --db data\demo-half-year.db undo
+bin\orbit --db data\demo-half-year.db digest
 ```
+
+<details>
+<summary>The digest of the demo history (in Russian, like the interface), shortened</summary>
+
+```text
+# Сводка 28.11.2026
+
+## С чего начать
+
+- **portfolio-site**: Polish the colors (#153); так закрывается этап Dashboard, просрочено на 6 дней (22.11)
+
+## Горит
+
+- **portfolio-site**: этап Dashboard, просрочено на 6 дней (22.11)
+- **loyalty-test**: этап Data collection, просрочено на 2 дня (26.11)
+- **churn-analysis**: Build the trend chart (#175), заблокировано
+
+## Проверить
+
+- **job-search**: в работе, но сессий и коммитов нет 11 дней
+```
+
+</details>
 
 <details>
 <summary>Your own data, shortcuts, export</summary>
@@ -99,7 +126,9 @@ powershell -ExecutionPolicy Bypass -File bin\shortcuts.ps1
 ```
 
 An optional `data\orbit.toml`: `vault = 'path\to\Obsidian vault'` turns on links to notes and the import of session
-journals, `auto_dates = true` gives planned things a deadline.
+journals, `auto_dates = true` gives planned things a deadline, `digest = true` lets the running server keep
+`Inbox\Сводка.md` in the vault fresh. `bin\orbit digest --write` does it once; `bin\digest-task.ps1` registers a morning
+run in the Task Scheduler (`-WhatIf` first).
 
 </details>
 

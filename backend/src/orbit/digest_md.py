@@ -103,7 +103,10 @@ def _bullet(item: DigestItem, text: str, box: bool = False) -> str:
 def _start(d: Digest) -> list[str]:
     if d.start is None:
         return ["Ничего не горит и следующих шагов нет."]
-    return [_bullet(d.start, line(d.start) if d.start.reason else step(d.start))]
+    text = line(d.start) if d.start.reason else step(d.start)
+    if d.start_for is not None:
+        text += f"; так закрывается {line(d.start_for)}"
+    return [_bullet(d.start, text)]
 
 
 def _hot(d: Digest) -> list[str]:

@@ -503,6 +503,7 @@ export interface components {
             /** Days */
             days: number;
             start: components["schemas"]["DigestItemOut"] | null;
+            start_for: components["schemas"]["DigestItemOut"] | null;
             /** Hot */
             hot: components["schemas"]["DigestItemOut"][];
             /** Projects */

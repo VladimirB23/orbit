@@ -10,14 +10,14 @@
 
 - `backend/src/orbit/`: `domain/` (правила, сервис `Orbit`, `events`, `analytics.py` и `sql/` - метрики), `db/` (модели, миграции Alembic),
   `api/` (FastAPI `/api/v1`, SSE, защита localhost), `cli/` (Typer), `serialize.py`, `journal.py` (разбор
-  журналов сессий из Obsidian), `gitlog.py` (коммиты), `sync.py` (импорт сам, пока работает сервер), `export.py`
+  журналов сессий из Obsidian), `gitlog.py` (коммиты), `digest_md.py` (сводка текстом и файлом, домен в `domain/digest.py`), `sync.py` (импорт сам, пока работает сервер), `export.py`
   (CSV для Tableau), `seed.py` и `seed_history.py` (демо), `desktop.py`, `taskbar.py` и `local.py` (запуск без консоли); тесты `backend/tests/`.
 - `bin/`: запускатели `orbit` (Git Bash) и `orbit.cmd` (PowerShell); `check` - все проверки разом; `shortcuts.ps1` -
   ярлыки (на компьютере владельца только после "да"), `orbit.ico` (рисует `frontend/scripts/icon.mjs`).
 - `frontend/`: React: `src/lib/` (чистая логика с тестами), `src/api/` (данные), `src/features/` (экраны; `tree` и
   `timeline` - два вида одних строк, `?screen=timeline`; `analytics` - третий экран, `?screen=analytics`),
   `src/components/ui/` (shadcn), `src/index.css` (все цвета и отступы), `e2e/` (Playwright, свой сервер на тест).
-- `data/`: живая база `orbit.db`, настройки `orbit.toml` (`vault = '...'`, `auto_dates = true`), бэкапы, `demo*.db` —
+- `data/`: живая база `orbit.db`, настройки `orbit.toml` (`vault = '...'`, `auto_dates = true`, `digest = true`), бэкапы, `demo*.db` —
   только локально, в git не попадает. `out/` (выгрузки, макеты) тоже.
 - `.github/workflows/check.yml`: CI на Windows, те же проверки, что `bin/check`; действия закреплены по коммиту.
 - `README.md` и `README.ru.md` меняются вместе; снимки `docs/images/`: `node scripts/screenshots.mjs` из `frontend/`.
@@ -53,10 +53,10 @@ orbit project add <slug> --name "..." [--status --priority --start --due --summa
 orbit project list [--all] | show <slug> | archive <slug> | unarchive <slug>
 orbit milestone add <project> "<name>" [--status --start --due --summary]
 orbit milestone list <project> | show <id> | rm <id> [--force]
-orbit task add <project> "<title>" [--milestone <id> --parent <id> --status --priority --start --due --comment]
+orbit task add <project> "<title>" [--milestone <id> --parent <id> --status --priority --start --due --comment --assignee]
 orbit task list [project] [--milestone <id>] [--status s]... [--open] | show <id> | rm <id> [--force]
 orbit set project|milestone|task <slug|id> [--name --title --slug --status --priority --start --due
-          --summary --comment --obsidian --repo --github --milestone --parent --position] [--force]
+          --summary --comment --obsidian --repo --github --milestone --parent --position --assignee] [--force]
                                              # 'none' clears a field: --due none
 orbit log [--since 7d|12h|2w|YYYY-MM-DD] [--entity task --id 12] [--limit 50]
 orbit undo | redo                            # last action of the same actor (12 hours)
@@ -65,6 +65,7 @@ orbit session list [project] [--limit 20]    # Claude sessions, newest first
 orbit session about <id> <slug|none>         # what it was about (a future project talked over elsewhere)
 orbit commit import                          # commits from git of project folders (serve does it itself)
 orbit stats [project] [--days 30]            # attention: sessions, commits, closed, share against priority
+orbit digest [--days 3] [--write]            # the day: what burns, stages, next steps, who does them (ADR 0012)
 orbit export --csv out/tableau               # star of CSV for Tableau + DICTIONARY.md; real data is labelled
 orbit serve [--port 8420] [--no-open]        # API + UI on 127.0.0.1 only; daily backup on start
 orbit app [--background]                     # Windows: server without a console and its own window (ADR 0009)
@@ -91,6 +92,8 @@ orbit --db path/to.db ...                    # other database (or ORBIT_DB)
 - Новое поле строки: строка в `frontend/src/lib/columns.ts` и ветка в `features/tree/cells.tsx`; если по нему сортируют - ключ в `lib/sort.ts`. Один экземпляр `Orbit` = одно действие для отмены.
 - Что и где рисует таймлайн, решает `frontend/src/lib/timeline.ts` (тесты рядом); факт работы (`actual`) считает домен по `events`.
 - Метрика = файл в `domain/sql/` с комментарием, тест в `test_analytics.py`, определение в `docs/metrics.md`. Новая мера - строки в `activity_facts.sql`. Мало данных - график говорит, чего не хватает. Отмененное (`events.undoes`) в метрики не попадает.
+- Сводка (ADR 0012) считается без ИИ из данных; решения и промпты на ее основе пишет Claude в штабе по `orbit digest --json`.
+  "Кто делает" (`--assignee owner|claude`) Claude ставит задаче, когда это ясно из разговора.
 - Сроки Claude ставит сам, если они есть в разговоре (с источником); даты, поставленные человеком, не трогает, закрытому срок не ставит. Остальное ставит домен (`auto_dates`, ADR 0008).
 - Проект без папки - будущий (ADR 0010): завел папку - `orbit set project <slug> --repo`, история остается. Общую
   сессию про него пометь `orbit session about`.

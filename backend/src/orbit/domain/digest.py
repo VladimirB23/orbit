@@ -107,6 +107,7 @@ class Digest:
     today: date
     days: int
     start: DigestItem | None  # where to begin
+    start_for: DigestItem | None  # the burning milestone or project that the start puts out
     hot: list[DigestItem]
     projects: list[ProjectDigest]  # active ones, those with fire first
     owner: list[DigestItem]  # waits for the owner
@@ -312,6 +313,23 @@ class _Builder:
                     later.append(queue.pop(0))
         return later
 
+    def start(
+        self, rows: list[ProjectDigest], hot: list[DigestItem]
+    ) -> tuple[DigestItem | None, DigestItem | None]:
+        """A task first: a whole milestone or project is put out through its next step."""
+        free = [h for h in hot if h.status != Status.BLOCKED and h.assignee != "claude"]
+        task = next((h for h in free if h.entity == Entity.TASK), None)
+        if task is not None:
+            return task, None
+        for burning in free:
+            row = next(r for r in rows if r.slug == burning.project)
+            step = row.next_step
+            if step is not None and step.assignee != "claude" and step.entity == Entity.TASK:
+                return step, burning
+            return burning, None
+        calm = (r.next_step for r in rows if r.next_step and r.next_step.assignee != "claude")
+        return next(calm, None), None
+
     # --- the whole --------------------------------------------------------------
 
     def build(self) -> Digest:
@@ -358,16 +376,7 @@ class _Builder:
         )
 
         later = self.later(rows, hot)
-        # A task first: a whole milestone or project is put out through its tasks.
-        free = [h for h in hot if h.status != Status.BLOCKED and h.assignee != "claude"]
-        start = next((h for h in free if h.entity == Entity.TASK), next(iter(free), None)) or next(
-            (
-                r.next_step
-                for r in rows
-                if r.next_step is not None and r.next_step.assignee != "claude"
-            ),
-            None,
-        )
+        start, start_for = self.start(rows, hot)
         quiet = [
             Quiet(r.slug, r.name, r.quiet_days)
             for r in rows
@@ -379,6 +388,7 @@ class _Builder:
             today=self.today,
             days=self.days,
             start=start,
+            start_for=start_for,
             hot=hot,
             projects=rows,
             owner=owner,

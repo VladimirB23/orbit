@@ -129,3 +129,17 @@ def test_a_running_stage_without_open_tasks_is_to_be_closed(orbit: Orbit) -> Non
     orbit.add_milestone("a", "M", status=Status.IN_PROGRESS)
     text = markdown(build_digest(orbit))
     assert "- **a**: этап M: задачи кончились, закрыть этап или дописать" in text
+
+
+def test_a_burning_milestone_is_put_out_by_its_next_step(orbit: Orbit) -> None:
+    orbit.add_project("a", name="A", status=Status.IN_PROGRESS)
+    m = orbit.add_milestone("a", "M", status=Status.IN_PROGRESS, due_date=day(-3))
+    orbit.add_task("a", "step", milestone_id=m.id, status=Status.PLANNED)
+
+    digest = build_digest(orbit)
+
+    assert digest.start is not None and digest.start.title == "step"
+    assert digest.start_for is not None and digest.start_for.title == "M"
+    assert "- **a**: step (#1); так закрывается этап M, просрочено на 3 дня (21.11)" in markdown(
+        digest
+    )
