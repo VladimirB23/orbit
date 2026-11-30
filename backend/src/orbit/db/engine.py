@@ -1,5 +1,6 @@
 """Engine, sessions and automatic migrations."""
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -44,18 +45,36 @@ def current_revision(engine: Engine) -> str | None:
         return MigrationContext.configure(connection).get_current_revision()
 
 
-def upgrade(engine: Engine, revision: str = "head") -> None:
+def _migrate(engine: Engine, step: Callable[[Config], None]) -> None:
+    """Run a migration with foreign keys off, as SQLite asks for table rebuilds.
+
+    Batch mode copies a table, drops the old one and renames the copy. With foreign keys on,
+    the drop counts as deleting every row: ON DELETE CASCADE wiped all subtasks (migration
+    0007). The pragma is ignored inside a transaction, so it is set before one begins, and
+    the links are checked before the commit.
+    """
     config = alembic_config()
-    with engine.begin() as connection:
-        config.attributes["connection"] = connection
-        command.upgrade(config, revision)
+    with engine.connect() as connection:
+        connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        connection.commit()
+        try:
+            with connection.begin():
+                config.attributes["connection"] = connection
+                step(config)
+                broken = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
+                if broken:
+                    raise RuntimeError(f"migration broke foreign keys: {broken[:5]}")
+        finally:
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+            connection.commit()
+
+
+def upgrade(engine: Engine, revision: str = "head") -> None:
+    _migrate(engine, lambda config: command.upgrade(config, revision))
 
 
 def downgrade(engine: Engine, revision: str) -> None:
-    config = alembic_config()
-    with engine.begin() as connection:
-        config.attributes["connection"] = connection
-        command.downgrade(config, revision)
+    _migrate(engine, lambda config: command.downgrade(config, revision))
 
 
 def ensure_schema(engine: Engine) -> None:
