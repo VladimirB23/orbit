@@ -1,0 +1,2 @@
+#!/bin/sh
+exec uv run --quiet --project backend python bin/guard.py message "$1"

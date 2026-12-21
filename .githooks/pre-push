@@ -1,0 +1,4 @@
+#!/bin/sh
+# First what would leave this computer for good, then the checks CI would fail on anyway.
+uv run --quiet --project backend python bin/guard.py push || exit 1
+exec sh bin/check --fast

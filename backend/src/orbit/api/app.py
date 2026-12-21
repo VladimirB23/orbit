@@ -19,7 +19,7 @@ from orbit.api.ui import BuiltUI
 from orbit.config import UI_DIR
 from orbit.db.engine import ensure_schema, make_engine
 from orbit.domain.clock import Clock, SystemClock
-from orbit.sync import DigestSync, JournalSync, RepoSync
+from orbit.sync import BackupSync, DigestSync, JournalSync, RepoSync
 
 
 def create_app(
@@ -31,8 +31,10 @@ def create_app(
     auto_dates: bool = False,
     repos: bool = False,
     digest: Path | None = None,
+    backup: bool = False,
 ) -> FastAPI:
-    """digest: the file the server keeps fresh (ADR 0012); None: it writes nothing."""
+    """digest: the file the server keeps fresh (ADR 0012); None: it writes nothing.
+    backup: a copy of the database a day while the server runs."""
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -52,6 +54,8 @@ def create_app(
                 tasks.append(asyncio.create_task(RepoSync(engine).run(stop)))
             if digest is not None:
                 tasks.append(asyncio.create_task(DigestSync(engine, digest, now).run(stop)))
+            if backup:
+                tasks.append(asyncio.create_task(BackupSync(engine, db, now).run(stop)))
             try:
                 yield
             finally:

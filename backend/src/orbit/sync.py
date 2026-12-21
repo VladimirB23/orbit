@@ -8,6 +8,7 @@ from pathlib import Path
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
+from orbit.db.backup import auto_backup
 from orbit.digest_md import markdown, write_digest
 from orbit.domain.clock import Clock, SystemClock
 from orbit.domain.commits import CommitRecord
@@ -20,6 +21,7 @@ from orbit.journal import journal_files, read_journals
 
 INTERVAL_SECONDS = 15.0
 DIGEST_SECONDS = 60.0  # a new day or a change shows up in the file within a minute
+BACKUP_SECONDS = 600.0
 
 log = logging.getLogger(__name__)
 
@@ -138,3 +140,24 @@ class DigestSync(Sync):
         with Session(self._engine) as session:
             text = markdown(build_digest(Orbit(session, actor=Actor.SYSTEM, clock=self._clock)))
         return write_digest(self._path, text)
+
+
+class BackupSync(Sync):
+    """A copy a day. A server started at logon may run for weeks: a copy at start is not enough."""
+
+    what = "the daily copy"
+
+    def __init__(
+        self,
+        engine: Engine,
+        db: Path,
+        clock: Clock | None = None,
+        interval: float = BACKUP_SECONDS,
+    ) -> None:
+        super().__init__(engine, interval)
+        self._db = db
+        self._clock = clock or SystemClock()
+
+    def sync(self) -> Path | None:
+        """The new copy; None when today already has one."""
+        return auto_backup(self._db, self._clock.today())

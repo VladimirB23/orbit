@@ -15,10 +15,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    # Windows: paths, shortcuts, the mutex and Edge for the end-to-end tests.
+  # Windows: paths, shortcuts, the mutex and Edge for the end-to-end tests.
+  parts:
+    name: ${{ matrix.name }}
     runs-on: windows-2025
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: fast, args: --fast }
+          - { name: e2e 1/3, args: --e2e --shard 1/3 }
+          - { name: e2e 2/3, args: --e2e --shard 2/3 }
+          - { name: e2e 3/3, args: --e2e --shard 3/3 }
     defaults:
       run:
         shell: bash
@@ -27,10 +36,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.8"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
           cache: npm
@@ -39,4 +48,17 @@ jobs:
         working-directory: backend
       - run: npm ci
         working-directory: frontend
-      - run: sh bin/check
+      - run: sh bin/check $ARGS
+        env:
+          ARGS: ${{ matrix.args }}
+
+  # One name for the rule that protects main, however many parts there are.
+  check:
+    needs: parts
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.parts.result }}

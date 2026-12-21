@@ -1,0 +1,28 @@
+# One pull request a month for each ecosystem: small enough to read, rare enough not to ignore.
+# A new version waits a week: a hijacked package is usually found within days.
+# Security updates do not wait and do not follow the schedule; they are turned on in the settings.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /backend
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: chore }
+    groups:
+      python: { patterns: ["*"] }
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: chore }
+    groups:
+      npm: { patterns: ["*"] }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: chore }
+    groups:
+      actions: { patterns: ["*"] }

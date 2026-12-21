@@ -1,14 +1,4 @@
 #!/bin/sh
-# Every check of the project in one command; stops at the first failure. --fast skips the browser.
-# mypy and pytest go through python -m: Smart App Control may block the .exe launchers of uv.
-set -e
+# Every check of the project in one command: see bin/check.py.
 root="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$root/backend"
-uv run --quiet ruff check .
-uv run --quiet ruff format --check .
-uv run --quiet python -m mypy
-uv run --quiet python -m pytest
-cd "$root/frontend"
-npm run --silent check
-if [ "$1" != "--fast" ]; then npm run --silent e2e; fi
-echo "All checks passed."
+exec uv run --quiet --project "$root/backend" python "$root/bin/check.py" "$@"

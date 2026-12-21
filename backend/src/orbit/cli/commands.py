@@ -792,6 +792,11 @@ def start_server(
     copied = auto_backup(db, date.today())
     if copied is not None:
         say(f"backup: {copied}")
+    engine = make_engine(db)
+    try:
+        ensure_schema(engine)  # refused here, it is one line; inside the server, a traceback
+    finally:
+        engine.dispose()
     settings = load_settings(db, os.environ)
     digest_file = None
     if settings.digest and not is_demo(db):
@@ -805,6 +810,7 @@ def start_server(
         auto_dates=settings.auto_dates,
         repos=not is_demo(db),
         digest=digest_file,
+        backup=True,
     )
     run_server(server, port, on_ready=on_ready, mark=run_file(db, port))
 
@@ -973,8 +979,20 @@ def db_info(ctx: typer.Context, json_out: JsonOpt = False) -> None:
 
 
 @db_app.command("upgrade")
-def db_upgrade(ctx: typer.Context, json_out: JsonOpt = False) -> None:
+def db_upgrade(
+    ctx: typer.Context,
+    force: Annotated[
+        bool, typer.Option("--force", help="Migrate the live database from a branch too.")
+    ] = False,
+    json_out: JsonOpt = False,
+) -> None:
     """Apply pending migrations (orbit also does this automatically)."""
+    if force:
+        engine = make_engine(ctx.obj.db)
+        try:
+            ensure_schema(engine, force=True)
+        finally:
+            engine.dispose()
     execute(
         ctx,
         json_out,

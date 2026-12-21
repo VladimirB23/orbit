@@ -213,7 +213,12 @@ for (const width of [360, 768, 1024, 1920]) {
     for (const query of ['', '&period=all', '&period=7d', '&period=90d']) {
       await page.goto(`${orbit.url}/?screen=analytics${query}`);
       await expect(card(page, 'Где фокус')).toBeVisible();
-      const wide = await page.evaluate(() => {
+      const wide = await page.evaluate(async () => {
+        // Planets fly out from the middle: measured on the way, everything fits.
+        const flights = document
+          .getAnimations()
+          .filter((one) => one.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY);
+        await Promise.allSettled(flights.map((one) => one.finished));
         const body = document.documentElement;
         const spill = [...document.querySelectorAll('main section, main dl > div')].filter(
           (box) => box.scrollWidth > box.clientWidth + 1 && !box.matches('[tabindex]'),

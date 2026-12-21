@@ -1,6 +1,6 @@
 # Orbit — PRD
 
-v0.9 · 2026-11-28 · этапы 1-6 и 10 готовы, сводка (11) в работе, репозиторий публичный с 25.11; модель: `docs/adr/0002-data-model-rules.md`, API и интерфейс: `docs/adr/0003-api-and-ui.md`, ссылки и сессии: `docs/adr/0004-links-and-sessions.md`, таймлайн: `docs/adr/0005-timeline.md`, отмена и поля: `docs/adr/0006-undo-and-fields.md`, аналитика и экспорт: `docs/adr/0007-analytics.md`, автоматические сроки: `docs/adr/0008-automatic-dates.md`, сводка: `docs/adr/0012-digest.md`, запуск с рабочего стола: `docs/adr/0009-desktop-launch.md`, будущие проекты: `docs/adr/0010-future-projects.md`
+v0.10 · 2026-12-21 · этапы 1-6 и 10 готовы, сводка (11) и стандарт (12) в работе, репозиторий публичный с 25.11; модель: `docs/adr/0002-data-model-rules.md`, API и интерфейс: `docs/adr/0003-api-and-ui.md`, ссылки и сессии: `docs/adr/0004-links-and-sessions.md`, таймлайн: `docs/adr/0005-timeline.md`, отмена и поля: `docs/adr/0006-undo-and-fields.md`, аналитика и экспорт: `docs/adr/0007-analytics.md`, автоматические сроки: `docs/adr/0008-automatic-dates.md`, сводка: `docs/adr/0012-digest.md`, запуск с рабочего стола: `docs/adr/0009-desktop-launch.md`, будущие проекты: `docs/adr/0010-future-projects.md`, инженерный стандарт: `docs/standard.md` и `docs/adr/0013-engineering-standard.md`
 
 ## Проблема
 
@@ -138,6 +138,7 @@ orbit serve                       # API + UI on http://127.0.0.1:8420, this comp
 | 9   | Напоминания в orbit и Telegram, синхронно                                            | после релиза (ADR 0008)    |
 | 10  | Новый облик: стекло над листом, карта орбит в аналитике, подсказка на таймлайне        | готово 27.11 (ADR 0011)    |
 | 11  | Сводка на день: `orbit digest`, файл в vault, API, поле "кто делает"; затем экран       | 29.11: в main (команда, файл, API, экран "День", ADR 0012); осталось поле в панели; Telegram - этап 9 |
+| 12  | Инженерный стандарт: одна команда проверок, страж в git, CI до `main`, аудит зависимостей, модель угроз, копия каждый день | 21.12: готово в ветке `chore/engineering-standard`; ждет слияния и настроек GitHub |
 
 ## После первой версии
 

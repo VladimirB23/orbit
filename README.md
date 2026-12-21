@@ -161,8 +161,9 @@ schema, and a test fails when they are out of date.
 Python 3.13, FastAPI, SQLAlchemy 2, Alembic, SQLite · React 19, TypeScript, TanStack, Tailwind, shadcn/ui · uv, ruff,
 mypy strict, pytest, Vitest, Playwright, axe.
 
-`sh bin/check` in Git Bash (or `bin\check`) runs what CI runs: lint, types, 563 backend tests, 228 frontend tests and 135
-scenarios in Edge, accessibility in both themes included.
+`sh bin/check` in Git Bash (or `bin\check`) runs what CI runs, in parallel: lint, types, a scan for secrets, more than 650
+backend tests, 230 frontend tests and 135 scenarios in Edge, accessibility in both themes included. `--fast` skips the
+browser. How a change gets from an idea to a release: [`docs/standard.md`](docs/standard.md) (Russian).
 
 ## Limits
 

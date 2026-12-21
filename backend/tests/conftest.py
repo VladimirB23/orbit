@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
+from orbit.db.backup import copy_database
 from orbit.db.engine import ensure_schema, make_engine
 from orbit.domain.enums import Actor
 from orbit.domain.service import Orbit
@@ -40,10 +41,20 @@ def db_file(tmp_path: Path) -> Path:
     return tmp_path / "orbit.db"
 
 
-@pytest.fixture
-def engine(db_file: Path) -> Iterator[Engine]:
-    engine = make_engine(db_file)
+@pytest.fixture(scope="session")
+def migrated(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """An empty database after every migration, made once: running them takes 0.1 s a time."""
+    path = tmp_path_factory.mktemp("migrated") / "orbit.db"
+    engine = make_engine(path)
     ensure_schema(engine)
+    engine.dispose()
+    return path
+
+
+@pytest.fixture
+def engine(db_file: Path, migrated: Path) -> Iterator[Engine]:
+    copy_database(migrated, db_file)
+    engine = make_engine(db_file)
     yield engine
     engine.dispose()
 

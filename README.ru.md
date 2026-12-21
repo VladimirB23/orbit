@@ -160,8 +160,9 @@ flowchart LR
 Python 3.13, FastAPI, SQLAlchemy 2, Alembic, SQLite · React 19, TypeScript, TanStack, Tailwind, shadcn/ui · uv, ruff,
 mypy strict, pytest, Vitest, Playwright, axe.
 
-`sh bin/check` в Git Bash (или `bin\check`) запускает то же, что CI: линт, типы, 563 теста бэкенда, 228 тестов фронта и
-135 сценариев в Edge, включая доступность в обеих темах.
+`sh bin/check` в Git Bash (или `bin\check`) запускает то же, что CI, параллельно: линт, типы, поиск секретов, больше
+650 тестов бэкенда, 230 тестов фронта и 135 сценариев в Edge, включая доступность в обеих темах. `--fast` - без браузера.
+Как изменение идет от идеи до выпуска: [`docs/standard.md`](docs/standard.md).
 
 ## Ограничения
 

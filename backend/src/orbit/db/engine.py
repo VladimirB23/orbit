@@ -1,5 +1,6 @@
 """Engine, sessions and automatic migrations."""
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +11,9 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
+from orbit import config as settings
 from orbit.db.backup import backup_dir, safe_copy
+from orbit.domain.errors import ConflictError
 
 MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 
@@ -44,30 +47,69 @@ def current_revision(engine: Engine) -> str | None:
         return MigrationContext.configure(connection).get_current_revision()
 
 
-def upgrade(engine: Engine, revision: str = "head") -> None:
+def _migrate(engine: Engine, step: Callable[[Config], None]) -> None:
+    """Run a migration with foreign keys off, as SQLite asks for table rebuilds.
+
+    Batch mode copies a table, drops the old one and renames the copy. With foreign keys on,
+    the drop counts as deleting every row: ON DELETE CASCADE wiped all subtasks (migration
+    0007). The pragma is ignored inside a transaction, so it is set before one begins, and
+    the links are checked before the commit.
+    """
     config = alembic_config()
-    with engine.begin() as connection:
-        config.attributes["connection"] = connection
-        command.upgrade(config, revision)
+    with engine.connect() as connection:
+        connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        connection.commit()
+        try:
+            with connection.begin():
+                config.attributes["connection"] = connection
+                step(config)
+                broken = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
+                if broken:
+                    raise RuntimeError(f"migration broke foreign keys: {broken[:5]}")
+        finally:
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+            connection.commit()
+
+
+def upgrade(engine: Engine, revision: str = "head") -> None:
+    _migrate(engine, lambda config: command.upgrade(config, revision))
 
 
 def downgrade(engine: Engine, revision: str) -> None:
-    config = alembic_config()
-    with engine.begin() as connection:
-        config.attributes["connection"] = connection
-        command.downgrade(config, revision)
+    _migrate(engine, lambda config: command.downgrade(config, revision))
 
 
-def ensure_schema(engine: Engine) -> None:
+def _keep_from_a_branch(source: Path, current: str) -> None:
+    """The live database moves only with main.
+
+    The orbit command runs the code of whatever is checked out. A migration of an unfinished
+    branch once moved the live database, and main could not open it any more.
+    """
+    if source.resolve() != settings.DEFAULT_DB_PATH.resolve():
+        return
+    branch = settings.checked_out_branch(settings.REPO_ROOT)
+    if branch is None or branch == settings.MAIN_BRANCH:
+        return
+    raise ConflictError(
+        f"branch {branch} would migrate the live database from {current} to {head_revision()},"
+        " and main may not open it any more; try the branch on a copy (--db),"
+        " or decide it: orbit db upgrade --force"
+    )
+
+
+def ensure_schema(engine: Engine, *, force: bool = False) -> None:
     """Apply pending migrations; a cheap no-op when the schema is current.
 
     A database that already holds data is copied first: a bad migration can be undone.
+    force: migrate the live database from a branch too.
     """
     current = current_revision(engine)
     if current == head_revision():
         return
     if current is not None and engine.url.database:
         source = Path(engine.url.database)
+        if not force:
+            _keep_from_a_branch(source, current)
         safe_copy(source, backup_dir(source) / f"{source.stem}-before-upgrade-from-{current}.db")
     upgrade(engine)
 

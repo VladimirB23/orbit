@@ -218,3 +218,25 @@ def test_the_rebuilt_journal_still_refuses_unknown_words(
             ),
             row,
         )
+
+
+def test_subtasks_survive_a_rebuild_of_the_tasks_table(db_file: Path) -> None:
+    """Batch mode drops the old table; with foreign keys on, that cascaded to every subtask."""
+    engine = make_engine(db_file)
+    upgrade(engine, "0006")
+    _insert_project(engine)
+    insert = text(
+        "INSERT INTO tasks (id, project_id, parent_id, title, status, priority, position,"
+        " created_at, updated_at) VALUES (:id, 1, :parent, :title, 'planned', 0, 0, :now, :now)"
+    )
+    with engine.begin() as conn:
+        conn.execute(insert, {"id": 1, "parent": None, "title": "parent", "now": NOW})
+        conn.execute(insert, {"id": 2, "parent": 1, "title": "child", "now": NOW})
+        conn.execute(insert, {"id": 3, "parent": 2, "title": "grandchild", "now": NOW})
+    upgrade(engine)  # 0007 rebuilds tasks
+    with engine.connect() as conn:
+        rows = conn.execute(text("SELECT id, parent_id FROM tasks ORDER BY id")).all()
+    assert [tuple(row) for row in rows] == [(1, None), (2, 1), (3, 2)]
+    with pytest.raises(IntegrityError), engine.begin() as conn:
+        conn.execute(insert, {"id": 4, "parent": 999, "title": "orphan", "now": NOW})
+    engine.dispose()
