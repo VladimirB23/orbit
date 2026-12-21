@@ -146,6 +146,8 @@ function PlanetButton({ planet, order, today, onOpen }: PlanetProps) {
     top: cq(y - size),
     height: cq(size * 2),
     [right ? 'left' : 'right']: cq(right ? x - size : 1000 - x - size),
+    // On a phone the map is as wide as the card: a long name is cut at its edge.
+    '--room': cq(right ? 1000 - x + size : x + size),
     // Where the flight starts: from today, in the middle of the map.
     '--fx': (CENTER - x) / 10,
     '--fy': (CENTER - y) / 10,
@@ -157,7 +159,7 @@ function PlanetButton({ planet, order, today, onOpen }: PlanetProps) {
       title={`${planet.name}: ${about}`}
       onClick={() => onOpen(planet.key)}
       className={cn(
-        'group absolute flex animate-arrive items-center gap-2 rounded-full text-left outline-none',
+        'group absolute flex animate-arrive items-center gap-2 rounded-full text-left outline-none @max-[38rem]:max-w-(--room)',
         !right && 'flex-row-reverse text-right',
       )}
       style={style}
@@ -194,9 +196,11 @@ function PlanetButton({ planet, order, today, onOpen }: PlanetProps) {
         )}
         {late && <span className="absolute -inset-[30%] rounded-full border-2 border-danger" />}
       </span>
-      <span className="whitespace-nowrap leading-tight">
-        <span className="block font-medium text-sm group-hover:underline">{planet.name}</span>
-        <span className="block text-muted-foreground text-xs">
+      <span className="min-w-0 whitespace-nowrap leading-tight">
+        <span className="block truncate font-medium text-sm group-hover:underline">
+          {planet.name}
+        </span>
+        <span className="block truncate text-muted-foreground text-xs">
           <b className={cn('font-semibold', low ? 'text-sun-ink' : 'text-foreground')}>
             {percent(share)}
           </b>
