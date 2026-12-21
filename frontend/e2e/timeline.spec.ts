@@ -85,12 +85,15 @@ test('the right end sets the deadline, the toast brings it back', async ({ page,
   await expand(page, 'Coffee Shop Sales Dashboard');
 
   await pull(page, grip(page, 'Tableau dashboard', 'end'), 4);
+  // The toast lives for 6 s, a look through the CLI may take 2 s: the mouse over it holds it.
+  const back = page.getByRole('button', { name: 'Вернуть', exact: true });
+  await back.hover();
   const after = () => milestone(orbit.cli, 'coffee-dashboard', 'Tableau dashboard');
   await expect.poll(() => after().due_date).toBe(plus(before.due_date, 4));
   expect(after().start_date).toBe(before.start_date);
   await expect(panel(page)).toBeHidden();
 
-  await page.getByRole('button', { name: 'Вернуть', exact: true }).click();
+  await back.click();
   await expect.poll(() => after().due_date).toBe(before.due_date);
 });
 
