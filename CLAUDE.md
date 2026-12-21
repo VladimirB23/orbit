@@ -5,6 +5,7 @@
 
 - Требования и этапы: `docs/PRD.md` (таблица «Этапы» — текущий статус проекта).
 - Решения: `docs/adr/` (стек — `0001-stack.md`).
+- Уровень: 2 (приложение). Порядок работы: `docs/standard.md` (ADR 0013), угрозы: `docs/security.md`, сбои: `docs/incidents.md`.
 
 ## Структура
 
@@ -12,7 +13,8 @@
   `api/` (FastAPI `/api/v1`, SSE, защита localhost), `cli/` (Typer), `serialize.py`, `journal.py` (разбор
   журналов сессий из Obsidian), `gitlog.py` (коммиты), `digest_md.py` (сводка текстом и файлом, домен в `domain/digest.py`), `sync.py` (импорт сам, пока работает сервер), `export.py`
   (CSV для Tableau), `seed.py` и `seed_history.py` (демо), `desktop.py`, `taskbar.py` и `local.py` (запуск без консоли); тесты `backend/tests/`.
-- `bin/`: запускатели `orbit` (Git Bash) и `orbit.cmd` (PowerShell); `check` - все проверки разом; `shortcuts.ps1` -
+- `bin/`: запускатели `orbit` (Git Bash) и `orbit.cmd` (PowerShell); `check` - все проверки разом (логика в `check.py`); `guard.py` -
+  страж: секреты, живые данные, личные слова из `data/private-words.txt`, вид сообщения коммита; `shortcuts.ps1` -
   ярлыки (на компьютере владельца только после "да"), `orbit.ico` (рисует `frontend/scripts/icon.mjs`).
 - `frontend/`: React: `src/lib/` (чистая логика с тестами), `src/api/` (данные), `src/features/` (экраны; `tree` и
   `timeline` - два вида одних строк, `?screen=timeline`; `analytics` - третий экран, `?screen=analytics`; `day` - план
@@ -20,7 +22,9 @@
   `src/components/ui/` (shadcn), `src/index.css` (все цвета и отступы), `e2e/` (Playwright, свой сервер на тест).
 - `data/`: живая база `orbit.db`, настройки `orbit.toml` (`vault = '...'`, `auto_dates = true`, `digest = true`), бэкапы, `demo*.db` —
   только локально, в git не попадает. `out/` (выгрузки, макеты) тоже.
-- `.github/workflows/check.yml`: CI на Windows, те же проверки, что `bin/check`; действия закреплены по коммиту.
+- `.githooks/`: страж перед коммитом, `bin/check --fast` перед push; включить один раз: `git config core.hooksPath .githooks`.
+- `.github/workflows/`: `check.yml` - CI на Windows, те же проверки, что `bin/check`; `security.yml` - зависимости, gitleaks,
+  zizmor, на каждый PR и по понедельникам; действия закреплены по коммиту.
 - `README.md` и `README.ru.md` меняются вместе; снимки `docs/images/`: `node scripts/screenshots.mjs` из `frontend/`.
 - `docs/`: PRD, ADR, `metrics.md` (определения и SQL), `tableau.md` (дашборд по шагам).
 
@@ -36,7 +40,8 @@ uv run python -m mypy                    # strict type check
 uv run alembic revision --autogenerate -m "..."   # new migration (then review it!)
 ```
 
-Все проверки: `sh bin/check` или `bin\check.cmd` (`--fast` без браузера). Перед коммитом обязательно.
+Все проверки: `sh bin/check` или `bin\check.cmd` (`--fast` без браузера, `--e2e` только браузер, `--audit` уязвимости
+зависимостей, нужна сеть). Перед коммитом обязательно.
 
 Фронт (из `frontend/`): `npm run dev` (нужен запущенный `orbit serve`), `npm run build`, `npm test`,
 `npm run e2e`, `npm run format`. После изменения API: `npm run gen:api`. Инструменты запускать через
@@ -75,7 +80,8 @@ orbit openapi                                # API schema (used by npm run gen:a
 orbit backup [--dir path]                    # default data/backups/
 orbit seed --demo [--reset]                  # fictional data into data/demo.db (never orbit.db)
 orbit seed --demo --half-year [--until D]    # long history into data/demo-half-year.db, same D = same data
-orbit db info | db upgrade                   # path, revision, counts; migrations run automatically
+orbit db info | db upgrade [--force]         # path, revision, counts; migrations run automatically,
+                                             # the live db from a branch only with --force
 orbit --db path/to.db ...                    # other database (or ORBIT_DB)
 ```
 
@@ -86,6 +92,11 @@ orbit --db path/to.db ...                    # other database (or ORBIT_DB)
 
 ## Правила
 
+- Каждое изменение идет по шагам `docs/standard.md`: зачем, решение, ветка, тест, код, `bin/check`, PR с зеленым CI, слияние,
+  `CHANGELOG.md`. Прямо в `main` не коммитим.
+- Сбой закрыт, когда есть строка в `docs/incidents.md` и проверка, которая его ловит. Нестабильный тест чинится сразу.
+- Новый вход, выход, файл или зависимость: проверь, что `docs/security.md` еще правда.
+- Ветка с миграцией - в `git worktree` и на копии базы (`--db`): живую базу двигает только `main`.
 - Один этап — одна сессия. В начале прочитай строку этапа в `docs/PRD.md`, в конце обнови ее статус.
 - Доменная логика (статусы, прогресс, `events`) — сначала тест, потом код.
 - Любое изменение схемы — миграция Alembic плюс тест.
