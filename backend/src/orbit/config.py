@@ -16,6 +16,17 @@ DEMO_DB_PATH = REPO_ROOT / "data" / "demo.db"
 HISTORY_DB_PATH = REPO_ROOT / "data" / "demo-half-year.db"
 UI_DIR = REPO_ROOT / "frontend" / "dist"
 DEFAULT_PORT = 8420
+MAIN_BRANCH = "main"
+
+
+def checked_out_branch(root: Path) -> str | None:
+    """The branch of a repository folder; None for a tag, a worktree or a folder without git."""
+    try:
+        head = (root / ".git" / "HEAD").read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    prefix = "ref: refs/heads/"
+    return head.removeprefix(prefix) if head.startswith(prefix) else None
 
 
 def db_path() -> Path:

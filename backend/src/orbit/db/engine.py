@@ -11,7 +11,9 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
+from orbit import config as settings
 from orbit.db.backup import backup_dir, safe_copy
+from orbit.domain.errors import ConflictError
 
 MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 
@@ -77,16 +79,37 @@ def downgrade(engine: Engine, revision: str) -> None:
     _migrate(engine, lambda config: command.downgrade(config, revision))
 
 
-def ensure_schema(engine: Engine) -> None:
+def _keep_from_a_branch(source: Path, current: str) -> None:
+    """The live database moves only with main.
+
+    The orbit command runs the code of whatever is checked out. A migration of an unfinished
+    branch once moved the live database, and main could not open it any more.
+    """
+    if source.resolve() != settings.DEFAULT_DB_PATH.resolve():
+        return
+    branch = settings.checked_out_branch(settings.REPO_ROOT)
+    if branch is None or branch == settings.MAIN_BRANCH:
+        return
+    raise ConflictError(
+        f"branch {branch} would migrate the live database from {current} to {head_revision()},"
+        " and main may not open it any more; try the branch on a copy (--db),"
+        " or decide it: orbit db upgrade --force"
+    )
+
+
+def ensure_schema(engine: Engine, *, force: bool = False) -> None:
     """Apply pending migrations; a cheap no-op when the schema is current.
 
     A database that already holds data is copied first: a bad migration can be undone.
+    force: migrate the live database from a branch too.
     """
     current = current_revision(engine)
     if current == head_revision():
         return
     if current is not None and engine.url.database:
         source = Path(engine.url.database)
+        if not force:
+            _keep_from_a_branch(source, current)
         safe_copy(source, backup_dir(source) / f"{source.stem}-before-upgrade-from-{current}.db")
     upgrade(engine)
 
